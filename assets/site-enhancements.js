@@ -48,15 +48,16 @@
   function loadAdsense() {
     var client = typeof ADSENSE_CLIENT_ID !== 'undefined' ? ADSENSE_CLIENT_ID : '';
     if (!/^ca-pub-[0-9]{16}$/.test(client || '') || window.__easypdfAdsLoaded) return;
+    var slots = Array.prototype.slice.call(document.querySelectorAll('.ad-slot[data-ad-slot]'))
+      .filter(function (slot) { return /^[0-9]+$/.test(slot.getAttribute('data-ad-slot') || ''); });
+    if (!slots.length) return; // Do not load the AdSense library until at least one real ad unit exists.
     window.__easypdfAdsLoaded = true;
     var s = document.createElement('script');
     s.async = true;
     s.crossOrigin = 'anonymous';
     s.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + encodeURIComponent(client);
     document.head.appendChild(s);
-    // Ad units are rendered only where a valid data-ad-slot has been configured.
-    document.querySelectorAll('.ad-slot[data-ad-slot]').forEach(function (slot) {
-      if (!/^[0-9]+$/.test(slot.getAttribute('data-ad-slot') || '')) return;
+    slots.forEach(function (slot) {
       slot.innerHTML = '<ins class="adsbygoogle" style="display:block" data-ad-client="' +
         client + '" data-ad-slot="' + slot.getAttribute('data-ad-slot') +
         '" data-ad-format="auto" data-full-width-responsive="true"></ins>';
@@ -64,9 +65,55 @@
     });
   }
 
+  var consentKey = 'easypdf_consent';
+  function gpcEnabled() { return navigator.globalPrivacyControl === true; }
+  function consentValue() { try { return localStorage.getItem(consentKey) || ''; } catch (e) { return ''; } }
+  function applyConsent() {
+    if (!gpcEnabled() && consentValue() === 'yes') {
+      loadAnalytics();
+      loadAdsense();
+    }
+  }
+  function showConsent() {
+    if (document.getElementById('cc')) return;
+    var box = document.createElement('div');
+    box.id = 'cc';
+    box.setAttribute('role', 'dialog');
+    box.setAttribute('aria-label', 'Privacy choices');
+    if (gpcEnabled()) {
+      box.innerHTML = '<p>Global Privacy Control is enabled. EasyPDF will not load optional analytics or advertising trackers in this browser.</p><a href="/privacy.html">Privacy Policy</a>';
+    } else {
+      box.innerHTML = '<p>We use optional analytics and advertising technologies. Choose whether to allow them. You can change your choice in Cookie settings. See our <a href="/privacy.html">Privacy Policy</a>.</p><button class="btn" id="cc-y" type="button">Accept optional cookies</button> <button class="btn alt" id="cc-n" type="button">Reject optional cookies</button>';
+      document.body.appendChild(box);
+      document.getElementById('cc-y').addEventListener('click', function () {
+        try { localStorage.setItem(consentKey, 'yes'); } catch (e) {}
+        box.remove(); applyConsent();
+      });
+      document.getElementById('cc-n').addEventListener('click', function () {
+        try { localStorage.setItem(consentKey, 'no'); } catch (e) {}
+        box.remove();
+      });
+      return;
+    }
+    document.body.appendChild(box);
+  }
+  function initConsent() {
+    var choice = consentValue();
+    if (gpcEnabled()) { showConsent(); return; }
+    if (choice === 'yes') { applyConsent(); return; }
+    if (choice !== 'no') showConsent();
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     addThemeButton();
-    loadAnalytics();
-    loadAdsense();
+    initConsent();
+    var settings = document.getElementById('cookie-settings');
+    if (settings) settings.addEventListener('click', function (event) {
+      event.preventDefault();
+      try { localStorage.removeItem(consentKey); } catch (e) {}
+      var existing = document.getElementById('cc');
+      if (existing) existing.remove();
+      showConsent();
+    });
   });
 })();

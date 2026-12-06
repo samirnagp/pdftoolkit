@@ -2,7 +2,7 @@ services:
   - type: web
     name: easypdf-frontend
     runtime: static
-    buildCommand: python3 build_pages.py
+    buildCommand: python3 tests/smoke_test.py
     staticPublishPath: .
     headers:
       - path: /*

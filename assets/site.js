@@ -16,16 +16,33 @@ var none=$('#none');if(none)none.hidden=n>0}
 if(q){q.addEventListener('input',apply);
 q.addEventListener('keydown',function(e){if(e.key==='Enter'){var f=cards.filter(function(c){return !c.hidden})[0];if(f)location.href=f.href}})}
 $$('.chip').forEach(function(b){b.addEventListener('click',function(){cat=b.dataset.cat;$$('.chip').forEach(function(x){x.classList.toggle('on',x===b)});apply()})});
-// Cookie consent (analytics + ads load only after "Accept")
+
+// Optional Google integrations are loaded only after the visitor accepts consent.
+// The IDs remain blank until the owner configures valid GA4/AdSense accounts.
 var KEY='easypdf_consent';
-function load(){if(window.__adsLoaded)return;window.__adsLoaded=true;
-/* ADD AFTER CONSENT: paste your Google Analytics (gtag.js) and AdSense script loaders here. */}
-function banner(){if($('#cc'))return;var d=document.createElement('div');d.id='cc';d.setAttribute('role','dialog');d.setAttribute('aria-label','Cookie consent');
-d.innerHTML='<p>We use cookies for analytics and to show ads. You can accept or reject non-essential cookies. See our <a href="/privacy.html">Privacy Policy</a>.</p><button class="btn" id="cc-y">Accept</button> <button class="btn alt" id="cc-n">Reject</button>';
-document.body.appendChild(d);
-$('#cc-y').onclick=function(){try{localStorage.setItem(KEY,'yes')}catch(e){}d.remove();load()};
-$('#cc-n').onclick=function(){try{localStorage.setItem(KEY,'no')}catch(e){}d.remove()}}
-var s=null;try{s=localStorage.getItem(KEY)}catch(e){}
-if(s==='yes')load();else if(s!=='no')banner();
-var cs=$('#cookie-settings');if(cs)cs.addEventListener('click',function(e){e.preventDefault();try{localStorage.removeItem(KEY)}catch(x){}banner()});
+function loadIntegrations(){
+  if(window.__easypdfIntegrationsRequested)return;
+  window.__easypdfIntegrationsRequested=true;
+  var config=document.createElement('script');
+  config.src='/assets/config.js';
+  config.onload=function(){
+    var enhancements=document.createElement('script');
+    enhancements.src='/assets/site-enhancements.js';
+    enhancements.onload=function(){window.dispatchEvent(new Event('easypdf:consent-granted'))};
+    document.head.appendChild(enhancements);
+  };
+  document.head.appendChild(config);
+}
+function banner(){
+  if($('#cc'))return;
+  var d=document.createElement('div');d.id='cc';d.setAttribute('role','dialog');d.setAttribute('aria-label','Cookie consent');
+  d.innerHTML='<p>We may use optional analytics and advertising cookies if these services are configured. Accept or reject their use. See our <a href="/privacy.html">Privacy Policy</a>.</p><button class="btn" id="cc-y">Accept</button> <button class="btn alt" id="cc-n">Reject</button>';
+  document.body.appendChild(d);
+  $('#cc-y').onclick=function(){try{localStorage.setItem(KEY,'yes')}catch(e){}d.remove();loadIntegrations()};
+  $('#cc-n').onclick=function(){try{localStorage.setItem(KEY,'no')}catch(e){}d.remove()};
+}
+var consent=null;try{consent=localStorage.getItem(KEY)}catch(e){}
+if(consent==='yes')loadIntegrations();else if(consent!=='no')banner();
+var cs=$('#cookie-settings');
+if(cs)cs.addEventListener('click',function(e){e.preventDefault();try{localStorage.removeItem(KEY)}catch(x){}banner()});
 })();

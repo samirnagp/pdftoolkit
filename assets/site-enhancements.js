@@ -1,4 +1,4 @@
-/* EasyPDF V2 progressive enhancements. No dependencies. */
+/* EasyPDF progressive enhancements and consent-gated Google integrations. */
 (function () {
   'use strict';
   var root = document.documentElement;
@@ -54,7 +54,6 @@
     s.crossOrigin = 'anonymous';
     s.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + encodeURIComponent(client);
     document.head.appendChild(s);
-    // Ad units are rendered only where a valid data-ad-slot has been configured.
     document.querySelectorAll('.ad-slot[data-ad-slot]').forEach(function (slot) {
       if (!/^[0-9]+$/.test(slot.getAttribute('data-ad-slot') || '')) return;
       slot.innerHTML = '<ins class="adsbygoogle" style="display:block" data-ad-client="' +
@@ -64,9 +63,15 @@
     });
   }
 
-  document.addEventListener('DOMContentLoaded', function () {
+  function init() {
     addThemeButton();
     loadAnalytics();
     loadAdsense();
-  });
+  }
+  // This file is injected after consent; handle both early and late script loading.
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init, { once: true });
+  } else {
+    init();
+  }
 })();

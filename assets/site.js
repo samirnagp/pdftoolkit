@@ -16,12 +16,19 @@ var none=$('#none');if(none)none.hidden=n>0}
 if(q){q.addEventListener('input',apply);
 q.addEventListener('keydown',function(e){if(e.key==='Enter'){var f=cards.filter(function(c){return !c.hidden})[0];if(f)location.href=f.href}})}
 $$('.chip').forEach(function(b){b.addEventListener('click',function(){cat=b.dataset.cat;$$('.chip').forEach(function(x){x.classList.toggle('on',x===b)});apply()})});
-// Cookie consent (analytics + ads load only after "Accept")
+// Cookie consent: advertising loads only after the visitor accepts.
 var KEY='easypdf_consent';
-function load(){if(window.__adsLoaded)return;window.__adsLoaded=true;
-/* ADD AFTER CONSENT: paste your Google Analytics (gtag.js) and AdSense script loaders here. */}
+function load(){
+  if(window.__easypdfAdsLoaded)return;
+  window.__easypdfAdsLoaded=true;
+  var s=document.createElement('script');
+  s.async=true;
+  s.crossOrigin='anonymous';
+  s.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-0745097703880050';
+  document.head.appendChild(s);
+}
 function banner(){if($('#cc'))return;var d=document.createElement('div');d.id='cc';d.setAttribute('role','dialog');d.setAttribute('aria-label','Cookie consent');
-d.innerHTML='<p>We use cookies for analytics and to show ads. You can accept or reject non-essential cookies. See our <a href="/privacy.html">Privacy Policy</a>.</p><button class="btn" id="cc-y">Accept</button> <button class="btn alt" id="cc-n">Reject</button>';
+d.innerHTML='<p>EasyPDF uses optional advertising cookies when ads are enabled. Choose whether to allow them. You can change your choice later in Cookie settings. See our <a href="/privacy.html">Privacy Policy</a>.</p><button class="btn" id="cc-y">Accept</button> <button class="btn alt" id="cc-n">Reject</button>';
 document.body.appendChild(d);
 $('#cc-y').onclick=function(){try{localStorage.setItem(KEY,'yes')}catch(e){}d.remove();load()};
 $('#cc-n').onclick=function(){try{localStorage.setItem(KEY,'no')}catch(e){}d.remove()}}

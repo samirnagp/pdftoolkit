@@ -8,5 +8,5 @@ const MAX_MB = 25; // Must match the backend upload limit.
 // GA4: G-XXXXXXXXXX. AdSense: ca-pub-XXXXXXXXXXXXXXXX.
 // AdSense ad units also require slot IDs; loading the library alone does not display ads.
 const GA_MEASUREMENT_ID = "";
-const ADSENSE_CLIENT_ID = "";
+const ADSENSE_CLIENT_ID = "ca-pub-0745097703880050";
 const ADSENSE_SLOT_IDS = [];

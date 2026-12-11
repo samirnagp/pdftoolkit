@@ -324,7 +324,8 @@ def main():
     for t in TOOLS:
         d = os.path.join(ROOT, t["slug"]); os.makedirs(d, exist_ok=True)
         open(os.path.join(d, "index.html"), "w", encoding="utf-8").write(tool_page(t))
-    open(os.path.join(ROOT, "index.html"), "w", encoding="utf-8").write(home_page())
+    # Preserve the repository homepage (index.html); do not replace its established layout.
+    # Tool pages and shared assets are generated above, while the sitemap is refreshed below.
     urls = [("/", "1.0"), ("/privacy.html", "0.3")] + [(f"/{t['slug']}/", "0.8") for t in TOOLS]
     xml = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
     xml += "".join(f"  <url><loc>{SITE}{u}</loc><lastmod>{DATE}</lastmod><priority>{pr}</priority></url>\n" for u, pr in urls)

@@ -18,7 +18,105 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" type="image/png" href="/icons/icon-96.png">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
-<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "EasyPDF Repair PDF", "url": "https://easypdf.co.in/repair-pdf/", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "description": "Lock a PDF with a password so only people who know it can open it. Strong AES-256 encryption. Free, with no sign-up.", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "INR"}}, {"@type": "HowTo", "name": "Repair PDF with a Password", "step": [{"@type": "HowToStep", "position": 1, "name": "Choose your PDF file."}, {"@type": "HowToStep", "position": 2, "name": "Type a password of 4 to 64 characters."}, {"@type": "HowToStep", "position": 3, "name": "Click Convert and download the repaired PDF."}]}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What if I forget the password?", "acceptedAnswer": {"@type": "Answer", "text": "We can’t recover it, and neither can anyone else. Keep an unrepaired copy somewhere safe."}}, {"@type": "Question", "name": "What happens to my original file?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Use PDF to Word and enter the password."}}, {"@type": "Question", "name": "Does the password repair the file when I email it?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Anyone who opens the file needs the password."}}]}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "EasyPDF", "item": "https://easypdf.co.in/"}, {"@type": "ListItem", "position": 2, "name": "Repair PDF", "item": "https://easypdf.co.in/repair-pdf/"}]}]}</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebApplication",
+      "name": "EasyPDF Repair PDF",
+      "url": "https://easypdf.co.in/repair-pdf/",
+      "applicationCategory": "UtilitiesApplication",
+      "operatingSystem": "Any",
+      "description": "Attempt to rebuild a damaged or unreadable PDF and download a repaired copy if recovery succeeds. Repair is not guaranteed.",
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "INR"
+      }
+    },
+    {
+      "@type": "HowTo",
+      "name": "How to try to repair a PDF",
+      "description": "Use EasyPDF to attempt to rebuild a damaged or unreadable PDF.",
+      "step": [
+        {
+          "@type": "HowToStep",
+          "position": 1,
+          "name": "Choose your PDF",
+          "text": "Select the damaged or unreadable PDF file you want to try to repair."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 2,
+          "name": "Start the repair",
+          "text": "Click Repair PDF and wait while the repair service attempts to rebuild the file."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 3,
+          "name": "Download the result",
+          "text": "If recovery succeeds, download the repaired PDF. Check the result because some links, forms or other elements may not be preserved."
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Can every damaged PDF be repaired?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. Repair depends on how much of the original PDF data remains readable. Recovery is not guaranteed."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Will the repaired PDF look exactly like the original?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Not always. Some links, forms, metadata or formatting may be lost during rebuilding."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What happens to my original file?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "The service creates a repaired copy. It does not modify the original file stored on your device."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is repair guaranteed?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. The service attempts to rebuild the PDF, but it may not be possible to recover files with missing or severely damaged data."
+          }
+        }
+      ]
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "EasyPDF",
+          "item": "https://easypdf.co.in/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Repair PDF",
+          "item": "https://easypdf.co.in/repair-pdf/"
+        }
+      ]
+    }
+  ]
+}
+</script>
 <link rel="stylesheet" href="/assets/easypdf.css?v=6">
 <link rel="stylesheet" href="/assets/tool-content.css">
 </head>
@@ -66,7 +164,7 @@
 <h2>Privacy</h2>
 <p>This tool uses our server. Your file is sent over an encrypted connection and is intended to be deleted after processing. Avoid uploading sensitive documents unless you are comfortable with this service. See the <a href="/privacy.html">Privacy Policy</a>.</p>
 <h2>Repair PDF: frequently asked questions</h2>
-<details><summary>Can every damaged PDF be repaired?</summary><p>No. Repair depends on how much of the original PDF data remains readable.</p></details><details><summary>Will the repaired PDF look exactly like the original?</summary><p>Not always. Some links, forms, metadata or formatting may be lost during rebuilding.</p></details><details><summary>What happens to my original file?</summary><p>The service creates a repaired copy; it does not modify the file on your device.</p></details><details><summary>Is repair guaranteed?</summary><p>The service creates a repaired copy; it does not modify the file on your device.</p></details>
+<details><summary>Can every damaged PDF be repaired?</summary><p>No. Repair depends on how much of the original PDF data remains readable. Recovery is not guaranteed.</p></details><details><summary>Will the repaired PDF look exactly like the original?</summary><p>Not always. Some links, forms, metadata or formatting may be lost during rebuilding.</p></details><details><summary>What happens to my original file?</summary><p>The service creates a repaired copy. It does not modify the original file stored on your device.</p></details><details><summary>Is repair guaranteed?</summary><p>No. The service attempts to rebuild the PDF, but it may not be possible to recover files with missing or severely damaged data.</p></details>
 <p>Related tools: <a href="/pdf-to-word/">PDF to Word</a> · <a href="/merge-pdf/">Merge PDF</a> · <a href="/edit-pdf/">Edit PDF</a></p>
 </div>
 <section class="sec"><h2>More PDF tools</h2><div class="rel"><a href="/pdf-to-word/" data-g="convert"><span class="ico"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v10H5z M7 11V8a5 5 0 0 1 9.6-2 M12 15v2"/></svg></span><span><b>PDF to Word</b><span class="d">Convert a repaired PDF to an editable document.</span></span></a><a href="/compress-pdf/" data-g="compress"><span class="ico"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14h6v6 M20 10h-6V4 M14 10l7-7 M3 21l7-7"/></svg></span><span><b>Compress PDF</b><span class="d">Reduce file size.</span></span></a><a href="/merge-pdf/" data-g="organize"><span class="ico"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z M3 12.5l9 5 9-5 M3 17l9 5 9-5"/></svg></span><span><b>Merge PDF</b><span class="d">Join several PDFs into one.</span></span></a><a href="/word-to-pdf/" data-g="convert"><span class="ico"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z M14 3v5h5 M12 11v6 M9.5 14.5L12 17l2.5-2.5"/></svg></span><span><b>Word to PDF</b><span class="d">DOC and DOCX to PDF.</span></span></a></div></section>

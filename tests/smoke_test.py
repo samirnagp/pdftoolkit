@@ -34,8 +34,8 @@ for page in ROOT.rglob("*.html"):
     if any(part in {"assets", "icons", "screenshots", "vendor"} for part in page.parts):
         continue
     html = page.read_text(encoding="utf-8", errors="replace")
-    refs = re.findall(r"(?:src|href)=['"](/[^'"]+)", html)
-    for ref in refs:
+    refs = re.findall(r"""(?:src|href)=([\'"])(/[^\'"]+)""", html)
+    for _quote, ref in refs:
         if ref.startswith(("/#", "/privacy", "/contact", "/mailto:")):
             continue
         target = ROOT / ref.lstrip("/")

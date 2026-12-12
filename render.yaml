@@ -2,7 +2,6 @@ services:
   - type: web
     name: easypdf-frontend
     runtime: static
-    buildCommand: python3 build_pages.py
     staticPublishPath: .
     headers:
       - path: /*

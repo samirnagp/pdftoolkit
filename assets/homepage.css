@@ -142,6 +142,24 @@
   border-color: #8a776b;
 }
 
+/* Follow-up contrast fixes for the hero search and decorative artwork. */
+.home .search-hint {
+  color: #6b5c52;
+}
+.home .home-search input::placeholder {
+  color: #6b5c52;
+  opacity: 1;
+}
+.home .paper-front > span {
+  color: #6b5c52;
+}
+.home .feature-btn,
+.home .feature-btn:hover,
+.home .feature-btn:focus-visible {
+  background: #b83a08;
+  color: #fff;
+}
+
 /* Keep search text readable when the device uses dark mode. */
 .home .home-search input {
   color: #30241e;

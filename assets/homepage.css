@@ -105,3 +105,16 @@
 @media(max-width:700px){.home .hdr-in{height:62px}.home .logo img{height:40px}.home .hero-inner{display:block;min-height:0;padding-top:42px;padding-bottom:26px}.home h1{font-size:clamp(2.7rem,12vw,4rem)}.home .lead{font-size:1rem}.home .hero-art{height:230px;margin-top:16px;transform:scale(.78)}.home .chip-secure{left:8%}.home .chip-fast{right:7%}.home .hero-trust{gap:9px 18px;padding-bottom:20px}.home .sec{padding-top:48px;padding-bottom:48px}.home .section-heading{align-items:flex-start;flex-direction:column;gap:10px}.home .home-grid{grid-template-columns:1fr;gap:10px}.home .card{min-height:86px}.home .feature-inner{grid-template-columns:1fr;gap:35px;padding-top:48px;padding-bottom:48px}.home .why-grid{grid-template-columns:1fr}.home .faq{grid-template-columns:1fr;gap:16px}.home .footer-top{align-items:flex-start;flex-direction:column;gap:8px}.home .home-footer .ftr-grid{grid-template-columns:1fr;gap:24px}.home .footer-bottom{align-items:flex-start;flex-direction:column;gap:8px}.home .popular{gap:7px}.home .popular a{font-size:.78rem}}
 @media(max-width:380px){.home .search-hint{display:none}.home .home-search input{padding-right:14px}.home .art-chip{font-size:.72rem;padding:8px 10px}}
 @media(prefers-reduced-motion:reduce){.home .card{transition:none}}
+
+
+/* Keep search text readable when the device uses dark mode. */
+.home .home-search input {
+  color: #30241e;
+  -webkit-text-fill-color: #30241e;
+  caret-color: #d9480f;
+  color-scheme: light;
+}
+.home .home-search input::placeholder {
+  color: #99877b;
+  opacity: 1;
+}

@@ -107,6 +107,41 @@
 @media(prefers-reduced-motion:reduce){.home .card{transition:none}}
 
 
+/* Targeted WCAG contrast improvements identified by Lighthouse on the homepage. */
+.home .chip.on {
+  background: #b83a08;
+  border-color: #b83a08;
+}
+.home .ic {
+  color: #a9360b;
+}
+.home .tx small {
+  color: #6f6259;
+}
+.home .faq-list a,
+.home .faq-intro > a {
+  color: #b83a08;
+}
+.home .footer-bottom > a {
+  color: #7f2d0b;
+}
+.home #cc {
+  color: #33261f;
+  background: #fff;
+}
+.home #cc a {
+  color: #8f3008;
+}
+.home #cc .btn:not(.alt) {
+  background: #b83a08;
+  color: #fff;
+}
+.home #cc .btn.alt {
+  background: #fff;
+  color: #33261f;
+  border-color: #8a776b;
+}
+
 /* Keep search text readable when the device uses dark mode. */
 .home .home-search input {
   color: #30241e;

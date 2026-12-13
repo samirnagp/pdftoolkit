@@ -16,7 +16,7 @@ a{color:var(--brand)}a:hover{color:var(--brand-d)}
 .dd{position:relative}.dd-btn{font-weight:600}
 .mega{display:none;position:absolute;right:-120px;top:100%;width:min(720px,92vw);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 22px;grid-template-columns:repeat(3,1fr);gap:18px;box-shadow:0 12px 32px rgba(0,0,0,.14)}
 .dd.open .mega{display:grid}
-.mega h4,.drawer h4,.ftr h4{margin:0 0 6px;font-size:.85rem;color:var(--mute);font-weight:600}
+.mega .group-title,.drawer .group-title,.ftr .group-title{margin:0 0 6px;font-size:.85rem;color:var(--mute);font-weight:600}
 .mega a{display:block;padding:4px 0;color:var(--ink);text-decoration:none}.mega a:hover{color:var(--brand)}
 .menu-btn{display:none;font-size:1.5rem;background:none;border:0;color:var(--ink);padding:6px 10px;cursor:pointer}
 .drawer{display:none;max-height:calc(100vh - 60px);overflow:auto;padding:8px 20px 24px;border-top:1px solid var(--line)}

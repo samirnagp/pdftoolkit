@@ -17,4 +17,4 @@ if(q){q.addEventListener('input',apply);
 q.addEventListener('keydown',function(e){if(e.key==='Enter'){var f=cards.filter(function(c){return !c.hidden})[0];if(f)location.href=f.href}})}
 $$('.chip').forEach(function(b){b.addEventListener('click',function(){cat=b.dataset.cat;$$('.chip').forEach(function(x){x.classList.toggle('on',x===b)});apply()})});
 // Central consent manager is shared by homepage and tool pages.
-
+})();

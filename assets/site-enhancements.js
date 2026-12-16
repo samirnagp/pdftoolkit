@@ -64,9 +64,15 @@
     });
   }
 
+  function applyConsent(consent) {
+    consent = consent || (window.EasyPDFConsent && window.EasyPDFConsent.get()) || {};
+    if (consent.analytics === true) loadAnalytics();
+    if (consent.advertising === true) loadAdsense();
+  }
+  document.addEventListener('easypdf:consentchange', function (event) { applyConsent(event.detail); });
+
   document.addEventListener('DOMContentLoaded', function () {
     addThemeButton();
-    loadAnalytics();
-    loadAdsense();
+    applyConsent();
   });
 })();

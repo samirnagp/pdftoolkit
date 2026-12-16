@@ -1,4 +1,4 @@
-Contact: mailto:contact@easypdf.co.in
+Contact: mailto:easypdf.co.in@outlook.com
 Expires: 2027-11-24T00:00:00.000Z
 Preferred-Languages: en
 Canonical: https://easypdf.co.in/.well-known/security.txt

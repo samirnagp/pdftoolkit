@@ -31,18 +31,54 @@
     nav.appendChild(button);
   }
 
+  // Google Consent Mode v2: default optional storage to denied before loading Google tags.
+  window.dataLayer = window.dataLayer || [];
+  window.gtag = window.gtag || function () {
+    window.dataLayer.push(arguments);
+  };
+  window.gtag('consent', 'default', {
+    analytics_storage: 'denied',
+    ad_storage: 'denied',
+    ad_user_data: 'denied',
+    ad_personalization: 'denied',
+    wait_for_update: 500
+  });
+
+  function updateGoogleConsent(consent) {
+    var analytics = consent.analytics === true;
+    var advertising = consent.advertising === true;
+
+    // Explicitly disable or re-enable Google Analytics collection.
+    var gaId = typeof GA_MEASUREMENT_ID !== 'undefined' ? GA_MEASUREMENT_ID : '';
+    if (/^G-[A-Z0-9]+$/i.test(gaId || '')) {
+      window['ga-disable-' + gaId] = !analytics;
+    }
+
+    window.gtag('consent', 'update', {
+      analytics_storage: analytics ? 'granted' : 'denied',
+      ad_storage: advertising ? 'granted' : 'denied',
+      ad_user_data: advertising ? 'granted' : 'denied',
+      ad_personalization: advertising ? 'granted' : 'denied'
+    });
+
+  }
+
   function loadAnalytics() {
     var id = typeof GA_MEASUREMENT_ID !== 'undefined' ? GA_MEASUREMENT_ID : '';
     if (!/^G-[A-Z0-9]+$/i.test(id || '') || window.__easypdfGaLoaded) return;
+
     window.__easypdfGaLoaded = true;
     var s = document.createElement('script');
     s.async = true;
     s.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(id);
     document.head.appendChild(s);
-    window.dataLayer = window.dataLayer || [];
-    window.gtag = function () { window.dataLayer.push(arguments); };
+
     window.gtag('js', new Date());
-    window.gtag('config', id, { anonymize_ip: true });
+    window.gtag('config', id, {
+      anonymize_ip: true,
+      send_page_view: false
+    });
+    window.gtag('event', 'page_view');
   }
 
   function loadAdsense() {
@@ -50,70 +86,41 @@
     if (!/^ca-pub-[0-9]{16}$/.test(client || '') || window.__easypdfAdsLoaded) return;
     var slots = Array.prototype.slice.call(document.querySelectorAll('.ad-slot[data-ad-slot]'))
       .filter(function (slot) { return /^[0-9]+$/.test(slot.getAttribute('data-ad-slot') || ''); });
-    if (!slots.length) return; // Do not load the AdSense library until at least one real ad unit exists.
+    if (!slots.length) return; // Do not load AdSense until a valid ad unit exists.
+
     window.__easypdfAdsLoaded = true;
+    window.adsbygoogle = window.adsbygoogle || [];
+
     var s = document.createElement('script');
     s.async = true;
     s.crossOrigin = 'anonymous';
     s.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + encodeURIComponent(client);
     document.head.appendChild(s);
+
     slots.forEach(function (slot) {
       slot.innerHTML = '<ins class="adsbygoogle" style="display:block" data-ad-client="' +
         client + '" data-ad-slot="' + slot.getAttribute('data-ad-slot') +
         '" data-ad-format="auto" data-full-width-responsive="true"></ins>';
-      try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch (e) {}
+      try { window.adsbygoogle.push({}); } catch (e) {}
     });
   }
 
-  var consentKey = 'easypdf_consent';
-  function gpcEnabled() { return navigator.globalPrivacyControl === true; }
-  function consentValue() { try { return localStorage.getItem(consentKey) || ''; } catch (e) { return ''; } }
-  function applyConsent() {
-    if (!gpcEnabled() && consentValue() === 'yes') {
-      loadAnalytics();
-      loadAdsense();
+  function applyConsent(consent) {
+    consent = consent || (window.EasyPDFConsent && window.EasyPDFConsent.get()) || {};
+
+    // GPC overrides saved preferences and all later consent events.
+    if (typeof navigator !== 'undefined' && navigator.globalPrivacyControl === true) {
+      consent = { necessary: true, analytics: false, advertising: false };
     }
+
+    updateGoogleConsent(consent);
+    if (consent.analytics === true) loadAnalytics();
+    if (consent.advertising === true) loadAdsense();
   }
-  function showConsent() {
-    if (document.getElementById('cc')) return;
-    var box = document.createElement('div');
-    box.id = 'cc';
-    box.setAttribute('role', 'dialog');
-    box.setAttribute('aria-label', 'Privacy choices');
-    if (gpcEnabled()) {
-      box.innerHTML = '<p>Global Privacy Control is enabled. EasyPDF will not load optional analytics or advertising trackers in this browser.</p><a href="/privacy.html">Privacy Policy</a>';
-    } else {
-      box.innerHTML = '<p>We use optional analytics and advertising technologies. Choose whether to allow them. You can change your choice in Cookie settings. See our <a href="/privacy.html">Privacy Policy</a>.</p><button class="btn" id="cc-y" type="button">Accept optional cookies</button> <button class="btn alt" id="cc-n" type="button">Reject optional cookies</button>';
-      document.body.appendChild(box);
-      document.getElementById('cc-y').addEventListener('click', function () {
-        try { localStorage.setItem(consentKey, 'yes'); } catch (e) {}
-        box.remove(); applyConsent();
-      });
-      document.getElementById('cc-n').addEventListener('click', function () {
-        try { localStorage.setItem(consentKey, 'no'); } catch (e) {}
-        box.remove();
-      });
-      return;
-    }
-    document.body.appendChild(box);
-  }
-  function initConsent() {
-    var choice = consentValue();
-    if (gpcEnabled()) { showConsent(); return; }
-    if (choice === 'yes') { applyConsent(); return; }
-    if (choice !== 'no') showConsent();
-  }
+  document.addEventListener('easypdf:consentchange', function (event) { applyConsent(event.detail); });
 
   document.addEventListener('DOMContentLoaded', function () {
     addThemeButton();
-    initConsent();
-    var settings = document.getElementById('cookie-settings');
-    if (settings) settings.addEventListener('click', function (event) {
-      event.preventDefault();
-      try { localStorage.removeItem(consentKey); } catch (e) {}
-      var existing = document.getElementById('cc');
-      if (existing) existing.remove();
-      showConsent();
-    });
+    applyConsent();
   });
 })();

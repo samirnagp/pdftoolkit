@@ -3,6 +3,16 @@
   'use strict';
   if (window.EasyPDFConsent) return;
   var KEY = 'easypdf_consent_v2';
+  var GPC_NOTICE_KEY = 'easypdf_gpc_notice_dismissed_v1';
+
+  function hasDismissedGpcNotice() {
+    try { return localStorage.getItem(GPC_NOTICE_KEY) === '1'; }
+    catch (e) { return false; }
+  }
+
+  function dismissGpcNotice() {
+    try { localStorage.setItem(GPC_NOTICE_KEY, '1'); } catch (e) {}
+  }
   var VERSION = 2;
   var current = { necessary: true, analytics: false, advertising: false };
   var listeners = [];
@@ -241,6 +251,7 @@
     var customise = el('button', { type: 'button' }, 'Preferences');
     if (gpcEnabled()) {
       accept.addEventListener('click', function () {
+        dismissGpcNotice();
         banner.remove();
         restoreBackground();
         focusAfterBanner();
@@ -291,7 +302,7 @@
   function init() {
     var settings = document.getElementById('cookie-settings');
     if (settings) settings.addEventListener('click', function (event) { event.preventDefault(); openPreferences(); });
-    if (gpcEnabled() || !window.EasyPDFConsent.hasChoice()) showBanner();
+    if (gpcEnabled() ? !hasDismissedGpcNotice() : !window.EasyPDFConsent.hasChoice()) showBanner();
   }
 
   window.addEventListener('storage', function (event) {

@@ -10,25 +10,38 @@
   root.setAttribute('data-theme', theme);
 
   function addThemeButton() {
-    var nav = document.querySelector('header nav');
-    if (!nav || nav.querySelector('.theme-toggle')) return;
+    var homeHeader = document.querySelector('header .hdr-in');
+    var toolNav = document.querySelector('header.top nav');
+    var target = homeHeader || toolNav;
+    if (!target || target.querySelector('.theme-toggle')) return;
+
     var button = document.createElement('button');
     button.type = 'button';
     button.className = 'theme-toggle';
     button.setAttribute('aria-label', 'Switch colour theme');
+
     function paint() {
       var dark = root.getAttribute('data-theme') === 'dark';
       button.textContent = dark ? '☀ Light' : '☾ Dark';
       button.setAttribute('aria-pressed', String(dark));
     }
+
     button.addEventListener('click', function () {
       theme = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
       root.setAttribute('data-theme', theme);
       try { localStorage.setItem(storageKey, theme); } catch (e) {}
       paint();
     });
+
     paint();
-    nav.appendChild(button);
+
+    if (homeHeader) {
+      var menuButton = homeHeader.querySelector('.menu-btn');
+      if (menuButton) homeHeader.insertBefore(button, menuButton);
+      else homeHeader.appendChild(button);
+    } else {
+      target.appendChild(button);
+    }
   }
 
   // Google Consent Mode v2: default optional storage to denied before loading Google tags.

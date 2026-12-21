@@ -87,8 +87,8 @@
 </style>
 <script>
 (function () {
-  var ENDPOINT = (typeof API !== "undefined" ? API : "https://api.easypdf.co.in").replace(/\/$/, "") + "/api/html-to-pdf";   // API comes from config.js
-  var API_KEY_ = typeof API_KEY !== "undefined" ? API_KEY : "";   // from config.js, if your backend uses one
+  // Resolve the API after config.js has loaded. This script is declared
+  // earlier in the page, so resolving these values here would be too early.
   var MAX_BYTES = 5 * 1024 * 1024;                           // same limit as the server (HTML_MAX_MB)
   var $ = function (id) { return document.getElementById(id); };
   var text = $("hp-text"), go = $("hp-go"), st = $("hp-status");
@@ -101,6 +101,8 @@
   });
 
   go.addEventListener("click", function () {
+    var ENDPOINT = (typeof API !== "undefined" ? API : "https://api.easypdf.co.in").replace(/\/$/, "") + "/api/html-to-pdf";
+    var API_KEY_ = typeof API_KEY !== "undefined" ? API_KEY : "";
     var html = text.value;
     if (!html.trim()) { say("Please paste some HTML first.", "err"); return; }
     var blob = new Blob([html], { type: "text/html" });
@@ -166,7 +168,7 @@
 <script src="/pwa.js" defer></script>
 
 <script src="/assets/consent.js?v=2" defer></script>
-<script src="/assets/site-enhancements.js?v=5" defer></script>
+<script src="/assets/site-enhancements.js?v=6" defer></script>
 <script src="/assets/logo.js?v=3" defer></script>
 </body>
 </html>

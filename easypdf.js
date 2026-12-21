@@ -380,23 +380,4 @@
     useFiles: list => { if (PAGE_TOOL || (cur && !work.hidden)) { if (!cur) openTool(PAGE_TOOL, null, true); addFiles(list); } else if (hdrop) startFiles(list); },
   };
 
-  /* Optional measurement/ads integrations. IDs are deliberately blank by default. */
-  function loadOptionalIntegrations() {
-    if (typeof GA_MEASUREMENT_ID !== 'undefined' && /^G-[A-Z0-9]+$/.test(GA_MEASUREMENT_ID)) {
-      window.dataLayer = window.dataLayer || [];
-      window.gtag = window.gtag || function(){ window.dataLayer.push(arguments); };
-      window.gtag('js', new Date());
-      window.gtag('config', GA_MEASUREMENT_ID, { anonymize_ip: true });
-      const ga = document.createElement('script'); ga.async = true;
-      ga.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(GA_MEASUREMENT_ID);
-      document.head.appendChild(ga);
-    }
-    if (typeof ADSENSE_CLIENT_ID !== 'undefined' && /^ca-pub-[0-9]+$/.test(ADSENSE_CLIENT_ID)) {
-      const ads = document.createElement('script'); ads.async = true;
-      ads.crossOrigin = 'anonymous';
-      ads.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + encodeURIComponent(ADSENSE_CLIENT_ID);
-      document.head.appendChild(ads);
-    }
-  }
-  loadOptionalIntegrations();
 })();

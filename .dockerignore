@@ -4,3 +4,29 @@
 __pycache__
 *.pyc
 .DS_Store
+
+# Local environment and credentials
+.env
+.env.*
+
+# Local backups and editor leftovers
+*.bak
+*.save
+*.before-*
+*.backup-*
+*.pre-*
+*~
+
+# Local development artifacts
+*.log
+
+# Recursive exclusions: backups and local artifacts in every directory
+**/.env
+**/.env.*
+**/*.bak
+**/*.save
+**/*.before-*
+**/*.backup-*
+**/*.pre-*
+**/*~
+**/*.log

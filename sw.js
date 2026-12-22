@@ -2,8 +2,68 @@
 const CACHE = "easypdf-v13";
 const SHARE = "pdfkit-share";
 const SHELL = [
-  "./", "./index.html", "./offline.html", "./privacy.html", "./manifest.webmanifest", "./pwa.js", "./assets/easypdf.css", "./assets/easypdf.js", "./assets/config.js", "./assets/icons.js", "./assets/tools.js", "./assets/site-enhancements.js", "./assets/consent.js", "./assets/consent.css",
-  "./icons/icon-192.png", "./icons/icon-512.png", "./icons/maskable-512.png"
+  './',
+  './assets/config.js',
+  './assets/consent.css',
+  './assets/consent.js',
+  './assets/easypdf.css',
+  './assets/easypdf.js',
+  './assets/editor.js',
+  './assets/icons.js',
+  './assets/logo.js',
+  './assets/logo.png',
+  './assets/new-tools.js',
+  './assets/site-enhancements.js',
+  './assets/site.js',
+  './assets/style.css',
+  './assets/tool-content.css',
+  './assets/tools.js',
+  './assets/vendor/pdfjs/pdf.min.js',
+  './assets/vendor/pdfjs/pdf.worker.min.js',
+  './assets/vendor/pdfjs/standard_fonts/FoxitDingbats.pfb',
+  './assets/vendor/pdfjs/standard_fonts/FoxitFixed.pfb',
+  './assets/vendor/pdfjs/standard_fonts/FoxitFixedBold.pfb',
+  './assets/vendor/pdfjs/standard_fonts/FoxitFixedBoldItalic.pfb',
+  './assets/vendor/pdfjs/standard_fonts/FoxitFixedItalic.pfb',
+  './assets/vendor/pdfjs/standard_fonts/FoxitSerif.pfb',
+  './assets/vendor/pdfjs/standard_fonts/FoxitSerifBold.pfb',
+  './assets/vendor/pdfjs/standard_fonts/FoxitSerifBoldItalic.pfb',
+  './assets/vendor/pdfjs/standard_fonts/FoxitSerifItalic.pfb',
+  './assets/vendor/pdfjs/standard_fonts/FoxitSymbol.pfb',
+  './assets/vendor/pdfjs/standard_fonts/LICENSE_FOXIT',
+  './assets/vendor/pdfjs/standard_fonts/LICENSE_LIBERATION',
+  './assets/vendor/pdfjs/standard_fonts/LiberationSans-Bold.ttf',
+  './assets/vendor/pdfjs/standard_fonts/LiberationSans-BoldItalic.ttf',
+  './assets/vendor/pdfjs/standard_fonts/LiberationSans-Italic.ttf',
+  './assets/vendor/pdfjs/standard_fonts/LiberationSans-Regular.ttf',
+  './favicon.ico',
+  './icons/apple-touch-icon.png',
+  './icons/favicon-32.png',
+  './icons/icon-96.png',
+  './compress-pdf/',
+  './edit-pdf/',
+  './excel-to-pdf/',
+  './html-to-pdf/',
+  './images-to-pdf/',
+  './merge-pdf/',
+  './ocr-pdf/',
+  './pdf-to-excel/',
+  './pdf-to-jpg/',
+  './pdf-to-word/',
+  './powerpoint-to-pdf/',
+  './protect-pdf/',
+  './repair-pdf/',
+  './rotate-pdf/',
+  './scan-to-pdf/',
+  './split-pdf/',
+  './unlock-pdf/',
+  './word-to-excel/',
+  './word-to-pdf/',
+  './index.html',
+  './manifest.webmanifest',
+  './offline.html',
+  './privacy.html',
+  './pwa.js'
 ];
 
 self.addEventListener("install", e => {
@@ -18,7 +78,11 @@ self.addEventListener("install", e => {
 self.addEventListener("activate", e => {
   e.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== SHARE).map(k => caches.delete(k))))
+      .then(keys => Promise.all(
+        keys
+          .filter(k => /^easypdf-v\d+$/.test(k) && k !== CACHE)
+          .map(k => caches.delete(k))
+      ))
       .then(() => self.clients.claim())
   );
 });

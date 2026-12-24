@@ -1,11 +1,22 @@
-# Home page + tools.js update (Word to Excel, HTML to PDF)
+# EasyPDF.co.in frontend
 
-Copy into the pdftoolkit repo (replace the old files):
-  index.html                   (home page: two new cards, menu, drawer and footer links)
-  assets/tools.js              (two new tools, with their server route, file types and page-size option)
-  word-to-excel/index.html     (no longer loads assets/new-tools.js)
-  html-to-pdf/index.html       (no longer loads assets/new-tools.js)
-Then add the two lines in sitemap-add.xml to sitemap.xml. You can delete assets/new-tools.js.
+This repository contains the EasyPDF.co.in website frontend, PDF tool pages, browser-side utilities and PWA assets.
 
-DO NOT run build_pages.py: it rewrites index.html, assets/tools.js, every tool page and sitemap.xml from the old
-templates, which would undo the new home page, the logo and these two tools.
+**For current production operations, read [DEPLOYMENT.md](DEPLOYMENT.md) first.** It documents the live Hostinger VPS, Cloudflare DNS and Full (strict) TLS, Traefik routes, Let's Encrypt certificates, frontend/API separation, staging topology, deployment checks and rollback procedure.
+
+The current public frontend is served from the Hostinger VPS behind Cloudflare and Traefik. The production PDF API remains a separate service at https://api.easypdf.co.in. GitHub Pages and Render files in the repository are retained for legacy/fallback purposes and do not describe the live production origin.
+
+## Development checks
+
+Run from the repository root:
+
+```bash
+python3 tests/smoke_test.py
+node --check assets/easypdf.js
+node --check assets/site-enhancements.js
+node --check assets/config.js
+node --check pwa.js
+node --check sw.js
+```
+
+Use a reviewed release branch and pull request. A GitHub push does not, by itself, deploy the Hostinger VPS. Never commit private backend credentials or server secrets to this public frontend repository.

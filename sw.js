@@ -1,5 +1,5 @@
 /* EasyPDF service worker: offline shell, share target, push/sync hooks */
-const CACHE = "easypdf-v13";
+const CACHE = "easypdf-v15";
 const SHARE = "pdfkit-share";
 const SHELL = [
   './',
@@ -16,6 +16,7 @@ const SHELL = [
   './assets/site-enhancements.js',
   './assets/site.js',
   './assets/style.css',
+  './assets/homepage.css',
   './assets/tool-content.css',
   './assets/tools.js',
   './assets/vendor/pdfjs/pdf.min.js',

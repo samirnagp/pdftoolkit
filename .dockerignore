@@ -30,3 +30,37 @@ __pycache__
 **/*.pre-*
 **/*~
 **/*.log
+
+# Additional staging build exclusions
+**/new
+new
+**/*.tmp
+*.tmp
+**/*.patch
+*.patch
+**/*.zip
+*.zip
+**/*.log
+*.log
+**/__pycache__
+**/*.pyc
+
+# Never publish deployment and development files
+Dockerfile
+Dockerfile.*
+compose.yml
+compose.yaml
+docker-compose.yml
+docker-compose.yaml
+render.yaml
+README*
+DEPLOYMENT*
+tests/
+tools/
+*.py
+**/*.py
+nginx.*.conf
+security-headers.*.conf
+robots.staging.txt
+assets/config.v*.js
+staging-v19-legal/

@@ -15,5 +15,5 @@ cards.forEach(function(c){var ok=(cat==='All'||c.dataset.cat===cat)&&(!t||c.data
 var none=$('#none');if(none)none.hidden=n>0}
 if(q){q.addEventListener('input',apply);
 q.addEventListener('keydown',function(e){if(e.key==='Enter'){var f=cards.filter(function(c){return !c.hidden})[0];if(f)location.href=f.href}})}
-$$('.chip').forEach(function(b){b.addEventListener('click',function(){cat=b.dataset.cat;$$('.chip').forEach(function(x){x.classList.toggle('on',x===b)});apply()})});
+$$('.chip').forEach(function(b){b.addEventListener('click',function(){cat=b.dataset.cat;$$('.chip').forEach(function(x){x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',String(x===b))});apply()})});
 })();

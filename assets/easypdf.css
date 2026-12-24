@@ -307,3 +307,84 @@ footer{background:color-mix(in srgb,var(--card) 55%,transparent);border-top:1px 
 /* Smaller homepage hero heading */
 .hero h1{font-size:clamp(28px,4vw,42px);letter-spacing:-1.2px}
 @media(max-width:480px){.hero h1{font-size:27px;letter-spacing:-.8px}}
+
+/* Compact tool layout: upload first, security notice immediately below */
+.tp .hero.t {
+  margin-top: 8px;
+  padding: 22px 18px 10px;
+}
+.tp .hero.t h1 {
+  font-size: clamp(25px, 3.2vw, 36px);
+  letter-spacing: -0.7px;
+  line-height: 1.2;
+}
+.tp .hero.t p {
+  max-width: 680px;
+  margin: 8px auto 0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.tp .ws {
+  margin: 10px auto 22px;
+  padding: 18px;
+}
+.tp .ws .badge {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin: 14px auto 0;
+  padding: 6px 11px;
+  font-size: 12px;
+  line-height: 1.4;
+  text-align: center;
+}
+.tp .ws .dz {
+  padding: 26px 16px;
+}
+.tp .ws .btn.lg {
+  min-height: 42px;
+  padding: 10px 17px;
+  font-size: 14px;
+}
+@media (max-width: 700px) {
+  .tp .hero.t {
+    margin-top: 6px;
+    padding: 18px 12px 8px;
+  }
+  .tp .hero.t h1 {
+    font-size: clamp(23px, 6vw, 30px);
+    letter-spacing: -0.5px;
+  }
+  .tp .hero.t p {
+    font-size: 13px;
+    line-height: 1.45;
+  }
+  .tp .ws {
+    margin: 8px auto 18px;
+    padding: 13px;
+  }
+  .tp .ws .dz {
+    padding: 22px 12px;
+  }
+  .tp .ws .badge {
+    margin-top: 11px;
+    font-size: 11px;
+  }
+}
+
+
+/* Repair PDF mobile header fit fix */
+@media (max-width: 620px) {
+  header.top nav {
+    gap: 8px;
+  }
+  header.top nav a.l[href="/privacy.html"] {
+    display: none;
+  }
+  header.top nav .theme-toggle {
+    flex: 0 0 auto;
+    min-width: 44px;
+    padding: 0 8px;
+    font-size: 13px;
+  }
+}

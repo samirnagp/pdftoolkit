@@ -1,0 +1,9 @@
+services:
+  easypdf-frontend-test:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: easypdf-frontend-test
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8081:80"

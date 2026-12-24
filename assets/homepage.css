@@ -171,3 +171,329 @@
   color: #99877b;
   opacity: 1;
 }
+
+
+
+/* DARK THEME OVERRIDES - VPS integration candidate */
+html[data-theme="dark"] .home {
+  --home-ink: #f3ece6;
+  --home-muted: #b3a99f;
+  --home-line: #493d35;
+  --home-paper: #241e1a;
+  --home-wash: #33241b;
+  background: #1a1613;
+  color: #f3ece6;
+}
+
+html[data-theme="dark"] .home .hdr {
+  background: rgba(26, 22, 19, .97);
+  border-color: #493d35;
+}
+
+html[data-theme="dark"] .home .nav > a,
+html[data-theme="dark"] .home .dd-btn,
+html[data-theme="dark"] .home .menu-btn {
+  color: #f3ece6;
+}
+
+html[data-theme="dark"] .home .mega,
+html[data-theme="dark"] .home .drawer {
+  background: #241e1a;
+  border-color: #493d35;
+  color: #f3ece6;
+}
+
+html[data-theme="dark"] .home .mega a,
+html[data-theme="dark"] .home .drawer a {
+  color: #f3ece6;
+  border-color: #493d35;
+}
+
+html[data-theme="dark"] .home .mega .group-title,
+html[data-theme="dark"] .home .drawer .group-title,
+html[data-theme="dark"] .home .ftr .group-title {
+  color: #ffad87;
+}
+
+html[data-theme="dark"] .home .home-hero {
+  background:
+    radial-gradient(ellipse at 82% 38%, #493023 0, rgba(73, 48, 35, .4) 28%, transparent 54%),
+    linear-gradient(115deg, #211a16 0%, #1a1613 62%, #2b1d16 100%);
+  border-color: #493d35;
+}
+
+html[data-theme="dark"] .home h1,
+html[data-theme="dark"] .home .section-heading h2,
+html[data-theme="dark"] .home .faq h2 {
+  color: #f3ece6;
+}
+
+html[data-theme="dark"] .home h1 span {
+  color: #ff956b;
+}
+
+html[data-theme="dark"] .home .lead,
+html[data-theme="dark"] .home .section-sub,
+html[data-theme="dark"] .home .popular,
+html[data-theme="dark"] .home .hero-trust,
+html[data-theme="dark"] .home .faq-intro > p:not(.section-kicker) {
+  color: #c3b6ac;
+}
+
+html[data-theme="dark"] .home .eyebrow {
+  color: #ffd0b7;
+  background: #30231c;
+  border-color: #604331;
+}
+
+html[data-theme="dark"] .home .popular a {
+  background: #30251f;
+  border-color: #59463a;
+  color: #f3ece6;
+}
+
+html[data-theme="dark"] .home .home-search input {
+  background: #241e1a;
+  border-color: #59483d;
+  color: #f3ece6;
+  -webkit-text-fill-color: #f3ece6;
+  caret-color: #ff956b;
+  color-scheme: dark;
+}
+
+html[data-theme="dark"] .home .home-search input::placeholder {
+  color: #b3a99f;
+  -webkit-text-fill-color: #b3a99f;
+  opacity: 1;
+}
+
+html[data-theme="dark"] .home .search-hint {
+  background: #332821;
+  border-color: #59483d;
+  color: #d3c2b7;
+}
+
+html[data-theme="dark"] .home .paper {
+  background: #302721;
+  border-color: #59483d;
+}
+
+html[data-theme="dark"] .home .paper-back {
+  background: #403027;
+}
+
+html[data-theme="dark"] .home .paper-front i,
+html[data-theme="dark"] .home .paper-back i,
+html[data-theme="dark"] .home .paper-back span {
+  background: #695346;
+}
+
+html[data-theme="dark"] .home .paper-front > span {
+  color: #c4afa0;
+}
+
+html[data-theme="dark"] .home .art-chip {
+  background: rgba(48, 37, 31, .97);
+  border-color: #59483d;
+  color: #f3ece6;
+}
+
+html[data-theme="dark"] .home .chip {
+  background: #302720;
+  border-color: #59483d;
+  color: #f3ece6;
+}
+
+html[data-theme="dark"] .home .chip.on {
+  background: #b83a08;
+  border-color: #b83a08;
+  color: #fff;
+}
+
+html[data-theme="dark"] .home .card,
+html[data-theme="dark"] .home .why-grid > div {
+  background: #241e1a;
+  border-color: #493d35;
+  color: #f3ece6;
+}
+
+html[data-theme="dark"] .home .card:hover {
+  background: #30251f;
+  border-color: #a65a37;
+  color: #fff;
+}
+
+html[data-theme="dark"] .home .ic,
+html[data-theme="dark"] .home .why-icon {
+  background: #403027;
+  color: #ffad87;
+}
+
+html[data-theme="dark"] .home .tx strong,
+html[data-theme="dark"] .home .why-grid h3 {
+  color: #f3ece6;
+}
+
+html[data-theme="dark"] .home .tx small,
+html[data-theme="dark"] .home .why-grid p {
+  color: #c3b6ac;
+}
+
+html[data-theme="dark"] .home .card-arrow {
+  color: #c3a995;
+}
+
+html[data-theme="dark"] .home .all-tools-link,
+html[data-theme="dark"] .home .faq-list a,
+html[data-theme="dark"] .home .faq-intro > a {
+  color: #ffad87;
+}
+
+html[data-theme="dark"] .home .faq {
+  border-color: #493d35;
+}
+
+html[data-theme="dark"] .home .faq-list details {
+  border-color: #493d35;
+}
+
+html[data-theme="dark"] .home .faq-list summary {
+  color: #f3ece6;
+}
+
+html[data-theme="dark"] .home .faq-list p {
+  color: #c3b6ac;
+}
+
+html[data-theme="dark"] .home .home-footer {
+  background: #211b17;
+  border-color: #493d35;
+}
+
+html[data-theme="dark"] .home .footer-top p,
+html[data-theme="dark"] .home .home-footer .ftr-links a,
+html[data-theme="dark"] .home .footer-bottom p {
+  color: #c3b6ac;
+}
+
+html[data-theme="dark"] .home .home-footer .ftr-grid {
+  border-color: #493d35;
+}
+
+html[data-theme="dark"] .home .footer-bottom > a {
+  color: #ffad87;
+}
+
+html[data-theme="dark"] .home #cc {
+  background: #241e1a;
+  border-color: #59483d;
+  color: #f3ece6;
+}
+
+html[data-theme="dark"] .home #cc .btn.alt {
+  background: #302720;
+  border-color: #756052;
+  color: #f3ece6;
+}
+
+html[data-theme="dark"] .home .hdr-in > .theme-toggle {
+  background: #302720;
+  border-color: #59483d;
+  color: #f3ece6;
+}
+
+html[data-theme="dark"] .home .no-results {
+  border-color: #59483d;
+  color: #c3b6ac;
+}
+
+/* V4: Unified EasyPDF homepage dark theme */
+html[data-theme="dark"] body.home {
+  background: #1b1714 !important;
+  color: #f3ece6;
+}
+
+html[data-theme="dark"] body.home #main,
+html[data-theme="dark"] body.home .home-hero,
+html[data-theme="dark"] body.home .tools-section,
+html[data-theme="dark"] body.home .home-feature,
+html[data-theme="dark"] body.home .why-section,
+html[data-theme="dark"] body.home .faq,
+html[data-theme="dark"] body.home .home-footer {
+  background: #1b1714 !important;
+}
+
+html[data-theme="dark"] body.home .hdr {
+  background: #1b1714 !important;
+  border-color: #40352e;
+}
+
+html[data-theme="dark"] body.home .home-hero {
+  background-image: none !important;
+  border-bottom-color: #40352e;
+}
+
+html[data-theme="dark"] body.home .home-feature {
+  border-top: 1px solid #40352e;
+  border-bottom: 1px solid #40352e;
+}
+
+html[data-theme="dark"] body.home .card,
+html[data-theme="dark"] body.home .why-grid > div,
+html[data-theme="dark"] body.home .home-search input,
+html[data-theme="dark"] body.home .mega,
+html[data-theme="dark"] body.home .drawer,
+html[data-theme="dark"] body.home .art-chip,
+html[data-theme="dark"] body.home #cc {
+  background-color: #29221d !important;
+  border-color: #4b3d33;
+}
+
+html[data-theme="dark"] body.home .home-footer {
+  border-top-color: #40352e;
+}
+
+html[data-theme="dark"] body.home .home-footer .ftr-grid {
+  border-bottom-color: #40352e;
+}
+
+html[data-theme="dark"] body.home .faq-list details {
+  border-bottom-color: #40352e;
+}
+
+html[data-theme="dark"] body.home .chip {
+  background: #29221d;
+  border-color: #4b3d33;
+}
+
+html[data-theme="dark"] body.home .chip.on {
+  background: #b83a08;
+  border-color: #b83a08;
+}
+
+html[data-theme="dark"] body.home .paper {
+  background-color: #332820;
+  border-color: #5a4537;
+}
+
+/* V5: Remove full-width section divider lines in dark mode */
+html[data-theme="dark"] body.home .hdr,
+html[data-theme="dark"] body.home #main > section,
+html[data-theme="dark"] body.home .home-footer,
+html[data-theme="dark"] body.home .home-footer .ftr-grid {
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+html[data-theme="dark"] body.home .home-hero,
+html[data-theme="dark"] body.home .home-feature,
+html[data-theme="dark"] body.home .faq,
+html[data-theme="dark"] body.home .home-footer {
+  outline: none !important;
+}
+
+/* Keep individual cards readable without prominent panel outlines. */
+html[data-theme="dark"] body.home .card,
+html[data-theme="dark"] body.home .why-grid > div {
+  border: 1px solid #40332b;
+}

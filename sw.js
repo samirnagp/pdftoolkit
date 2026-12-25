@@ -70,25 +70,24 @@ async function navigationResponse(request) {
   }
 }
 
-async function staleWhileRevalidate(request, event) {
-  const cache = await caches.open(CACHE);
-  const cached = await cache.match(request);
-
-  // Update the cached copy in the background. Existing visitors receive the
-  // cached file immediately; first-time visitors wait for the network.
-  const refresh = fetch(request)
-    .then(response => putIfCacheable(cache, request, response))
+function staleWhileRevalidate(request, event) {
+  const cachePromise = caches.open(CACHE);
+  const cachedPromise = cachePromise.then(cache => cache.match(request));
+  const refreshPromise = cachePromise
+    .then(cache => fetch(request).then(response => putIfCacheable(cache, request, response)))
     .catch(() => null);
 
-  if (cached) {
-    event.waitUntil(refresh.then(() => undefined));
-    return cached;
-  }
+  // Register background refresh synchronously during fetch-event dispatch.
+  event.waitUntil(refreshPromise.then(() => undefined));
 
-  return (await refresh) || Response.error();
+  // Warm cache responds immediately; first use waits for the network.
+  return cachedPromise
+    .then(cached => cached || refreshPromise)
+    .then(response => response || Response.error())
+    .catch(() => Response.error());
 }
 
-async function isFreshConfigOrServiceWorker(url) {
+function isFreshConfigOrServiceWorker(url) {
   return url.origin === location.origin &&
     (url.pathname === new URL("assets/config.js", SCOPE_URL).pathname ||
      url.pathname === new URL("sw.js", SCOPE_URL).pathname);
@@ -96,10 +95,40 @@ async function isFreshConfigOrServiceWorker(url) {
 
 function isStaticAsset(url) {
   if (url.origin === location.origin) return STATIC_FILE.test(url.pathname);
-  // The editor loads pdf-lib from this trusted CDN; cache it after first use.
+  // pdf-lib is loaded from this specific trusted CDN by the browser-side tools.
   return url.protocol === "https:" &&
     url.hostname === "cdnjs.cloudflare.com" &&
     STATIC_FILE.test(url.pathname);
+}
+
+function isHeavyPdfEngineAsset(request) {
+  const path = new URL(request.url).pathname;
+  return path.includes("/assets/vendor/pdfjs/") ||
+    path.includes("/assets/vendor/pdjfs/");
+}
+
+async function migrateOldCaches() {
+  const current = await caches.open(CACHE);
+  const keys = await caches.keys();
+
+  for (const key of keys) {
+    if (!/^easypdf-v\d+$/.test(key) || key === CACHE) continue;
+
+    const previous = await caches.open(key);
+    const requests = await previous.keys();
+
+    // Preserve already-visited offline pages and assets, but discard the
+    // old installation's eager PDF.js download so the new worker stays light.
+    for (const request of requests) {
+      if (isHeavyPdfEngineAsset(request)) continue;
+      if (await current.match(request)) continue;
+
+      const response = await previous.match(request);
+      if (response) await current.put(request, response);
+    }
+
+    await caches.delete(key);
+  }
 }
 
 self.addEventListener("install", event => {
@@ -113,13 +142,7 @@ self.addEventListener("install", event => {
 
 self.addEventListener("activate", event => {
   event.waitUntil(
-    caches.keys()
-      .then(keys => Promise.all(
-        keys
-          .filter(key => /^easypdf-v\d+$/.test(key) && key !== CACHE)
-          .map(key => caches.delete(key))
-      ))
-      .then(() => self.clients.claim())
+    migrateOldCaches().then(() => self.clients.claim())
   );
 });
 

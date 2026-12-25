@@ -1,143 +1,248 @@
-/* EasyPDF service worker: offline shell, share target, push/sync hooks */
-const CACHE = "easypdf-v15";
+/* EasyPDF service worker: lightweight app shell, on-demand tool caching and offline support.
+   Bump CACHE whenever an unversioned static asset or app-shell file changes. */
+const CACHE = "easypdf-v16";
 const SHARE = "pdfkit-share";
+
+/*
+ * Keep installation small. The homepage and offline fallback are pre-cached;
+ * tool pages and their dependencies are cached as visitors open them.
+ * PDF.js, its worker and standard fonts are intentionally NOT in this list.
+ */
 const SHELL = [
-  './',
-  './assets/config.js',
-  './assets/consent.css',
-  './assets/consent.js',
-  './assets/easypdf.css',
-  './assets/easypdf.js',
-  './assets/editor.js',
-  './assets/icons.js',
-  './assets/logo.js',
-  './assets/logo.png',
-  './assets/new-tools.js',
-  './assets/site-enhancements.js',
-  './assets/site.js',
-  './assets/style.css',
-  './assets/homepage.css',
-  './assets/tool-content.css',
-  './assets/tools.js',
-  './assets/vendor/pdfjs/pdf.min.js',
-  './assets/vendor/pdfjs/pdf.worker.min.js',
-  './assets/vendor/pdfjs/standard_fonts/FoxitDingbats.pfb',
-  './assets/vendor/pdfjs/standard_fonts/FoxitFixed.pfb',
-  './assets/vendor/pdfjs/standard_fonts/FoxitFixedBold.pfb',
-  './assets/vendor/pdfjs/standard_fonts/FoxitFixedBoldItalic.pfb',
-  './assets/vendor/pdfjs/standard_fonts/FoxitFixedItalic.pfb',
-  './assets/vendor/pdfjs/standard_fonts/FoxitSerif.pfb',
-  './assets/vendor/pdfjs/standard_fonts/FoxitSerifBold.pfb',
-  './assets/vendor/pdfjs/standard_fonts/FoxitSerifBoldItalic.pfb',
-  './assets/vendor/pdfjs/standard_fonts/FoxitSerifItalic.pfb',
-  './assets/vendor/pdfjs/standard_fonts/FoxitSymbol.pfb',
-  './assets/vendor/pdfjs/standard_fonts/LICENSE_FOXIT',
-  './assets/vendor/pdfjs/standard_fonts/LICENSE_LIBERATION',
-  './assets/vendor/pdfjs/standard_fonts/LiberationSans-Bold.ttf',
-  './assets/vendor/pdfjs/standard_fonts/LiberationSans-BoldItalic.ttf',
-  './assets/vendor/pdfjs/standard_fonts/LiberationSans-Italic.ttf',
-  './assets/vendor/pdfjs/standard_fonts/LiberationSans-Regular.ttf',
-  './favicon.ico',
-  './icons/apple-touch-icon.png',
-  './icons/favicon-32.png',
-  './icons/icon-96.png',
-  './compress-pdf/',
-  './edit-pdf/',
-  './excel-to-pdf/',
-  './html-to-pdf/',
-  './images-to-pdf/',
-  './merge-pdf/',
-  './ocr-pdf/',
-  './pdf-to-excel/',
-  './pdf-to-jpg/',
-  './pdf-to-word/',
-  './powerpoint-to-pdf/',
-  './protect-pdf/',
-  './repair-pdf/',
-  './rotate-pdf/',
-  './scan-to-pdf/',
-  './split-pdf/',
-  './unlock-pdf/',
-  './word-to-excel/',
-  './word-to-pdf/',
-  './index.html',
-  './manifest.webmanifest',
-  './offline.html',
-  './privacy.html',
-  './pwa.js'
+  "./",
+  "./index.html",
+  "./offline.html",
+  "./manifest.webmanifest",
+  "./favicon.ico",
+  "./icons/favicon-32.png",
+  "./icons/apple-touch-icon.png",
+  "./icons/icon-96.png",
+  "./assets/style.css",
+  "./assets/homepage.css?v=3",
+  "./assets/consent.css?v=2",
+  "./assets/site.js",
+  "./assets/config.js?v=6",
+  "./assets/consent.js?v=2",
+  "./assets/site-enhancements.js?v=6",
+  "./assets/logo.js?v=3",
+  "./assets/logo.png",
+  "./pwa.js"
 ];
 
-self.addEventListener("install", e => {
-  // Cache each file separately so one missing file never blocks installation
-  e.waitUntil(
+const STATIC_FILE = /\.(?:css|js|mjs|png|jpe?g|webp|gif|svg|ico|woff2?|ttf|otf|pfb|webmanifest)$/i;
+const SCOPE_URL = self.registration.scope;
+const HOME_URL = new URL("./", SCOPE_URL).href;
+const INDEX_URL = new URL("./index.html", SCOPE_URL).href;
+const OFFLINE_URL = new URL("./offline.html", SCOPE_URL).href;
+
+async function putIfCacheable(cache, request, response) {
+  if (response && (response.ok || response.type === "opaque")) {
+    await cache.put(request, response.clone());
+  }
+  return response;
+}
+
+async function networkFirst(request) {
+  const cache = await caches.open(CACHE);
+  try {
+    const response = await fetch(request);
+    return await putIfCacheable(cache, request, response);
+  } catch (error) {
+    const hit = await cache.match(request, { ignoreSearch: true });
+    if (hit) return hit;
+    throw error;
+  }
+}
+
+async function navigationResponse(request) {
+  try {
+    return await networkFirst(request);
+  } catch (error) {
+    const cache = await caches.open(CACHE);
+    const visitedPage = await cache.match(request, { ignoreSearch: true });
+    if (visitedPage) return visitedPage;
+
+    // A page that has never been visited offline falls back to the app shell.
+    return (await cache.match(HOME_URL)) ||
+      (await cache.match(INDEX_URL)) ||
+      (await cache.match(OFFLINE_URL)) ||
+      Response.error();
+  }
+}
+
+
+async function cacheFirst(request) {
+  const cache = await caches.open(CACHE);
+  const cached = await cache.match(request);
+  if (cached) return cached;
+
+  const response = await fetch(request);
+  return await putIfCacheable(cache, request, response);
+}
+
+function staleWhileRevalidate(request, event) {
+  const cachePromise = caches.open(CACHE);
+  const cachedPromise = cachePromise.then(cache => cache.match(request));
+  const refreshPromise = cachePromise
+    .then(cache => fetch(request).then(response => putIfCacheable(cache, request, response)))
+    .catch(() => null);
+
+  // Register background refresh synchronously during fetch-event dispatch.
+  event.waitUntil(refreshPromise.then(() => undefined));
+
+  // Warm cache responds immediately; first use waits for the network.
+  return cachedPromise
+    .then(cached => cached || refreshPromise)
+    .then(response => response || Response.error())
+    .catch(() => Response.error());
+}
+
+function isFreshConfigOrServiceWorker(url) {
+  return url.origin === location.origin &&
+    (url.pathname === new URL("assets/config.js", SCOPE_URL).pathname ||
+     url.pathname === new URL("sw.js", SCOPE_URL).pathname);
+}
+
+function isStaticAsset(url) {
+  if (url.origin === location.origin) return STATIC_FILE.test(url.pathname);
+  // pdf-lib is loaded from this specific trusted CDN by the browser-side tools.
+  return url.protocol === "https:" &&
+    url.hostname === "cdnjs.cloudflare.com" &&
+    STATIC_FILE.test(url.pathname);
+}
+
+function isHeavyPdfEngineAsset(request) {
+  const path = new URL(request.url).pathname;
+  return path.includes("/assets/vendor/pdfjs/") ||
+    path.includes("/assets/vendor/pdjfs/");
+}
+
+async function migrateOldCaches() {
+  const current = await caches.open(CACHE);
+  const keys = await caches.keys();
+
+  for (const key of keys) {
+    if (!/^easypdf-v\d+$/.test(key) || key === CACHE) continue;
+
+    const previous = await caches.open(key);
+    const requests = await previous.keys();
+
+    // Preserve already-visited offline pages and assets, but discard the
+    // old installation's eager PDF.js download so the new worker stays light.
+    for (const request of requests) {
+      if (isHeavyPdfEngineAsset(request)) continue;
+      if (await current.match(request)) continue;
+
+      const response = await previous.match(request);
+      if (response) await current.put(request, response);
+    }
+
+    await caches.delete(key);
+  }
+}
+
+self.addEventListener("install", event => {
+  // A failed optional shell request must not prevent the worker from installing.
+  event.waitUntil(
     caches.open(CACHE)
-      .then(c => Promise.allSettled(SHELL.map(u => c.add(u))))
+      .then(cache => Promise.allSettled(SHELL.map(url => cache.add(url))))
       .then(() => self.skipWaiting())
   );
 });
 
-self.addEventListener("activate", e => {
-  e.waitUntil(
-    caches.keys()
-      .then(keys => Promise.all(
-        keys
-          .filter(k => /^easypdf-v\d+$/.test(k) && k !== CACHE)
-          .map(k => caches.delete(k))
-      ))
-      .then(() => self.clients.claim())
+self.addEventListener("activate", event => {
+  event.waitUntil(
+    migrateOldCaches().then(() => self.clients.claim())
   );
 });
 
-self.addEventListener("fetch", e => {
-  const r = e.request;
-  const u = new URL(r.url);
+self.addEventListener("fetch", event => {
+  const request = event.request;
+  const url = new URL(request.url);
 
-  // Web Share Target: files shared to the app from other apps
-  if (r.method === "POST" && u.pathname.endsWith("/share-target")) {
-    e.respondWith((async () => {
-      const files = (await r.formData()).getAll("files").filter(f => f && f.name);
-      const c = await caches.open(SHARE);
-      for (const k of await c.keys()) await c.delete(k);
-      let i = 0;
-      for (const f of files) {
-        await c.put(new Request(self.registration.scope + "__shared/" + i++),
-          new Response(f, { headers: { "Content-Type": f.type, "X-Name": encodeURIComponent(f.name) } }));
+  // Preserve Web Share Target: store shared files separately from the app shell.
+  if (request.method === "POST" && url.pathname.endsWith("/share-target")) {
+    event.respondWith((async () => {
+      const files = (await request.formData()).getAll("files").filter(file => file && file.name);
+      const cache = await caches.open(SHARE);
+      for (const key of await cache.keys()) await cache.delete(key);
+
+      let index = 0;
+      for (const file of files) {
+        await cache.put(
+          new Request(SCOPE_URL + "__shared/" + index++),
+          new Response(file, {
+            headers: {
+              "Content-Type": file.type,
+              "X-Name": encodeURIComponent(file.name)
+            }
+          })
+        );
       }
-      return Response.redirect(new URL("./?shared=" + i, self.registration.scope).href, 303);
+
+      return Response.redirect(new URL("./?shared=" + index, SCOPE_URL).href, 303);
     })());
     return;
   }
 
-  if (r.method !== "GET") return;   // uploads to the backend API are never touched
-  if (u.origin !== location.origin && u.hostname !== "cdnjs.cloudflare.com") return;
+  // Never intercept uploads or other non-GET requests (including PDF API jobs).
+  if (request.method !== "GET") return;
 
-  // Network first, cache fallback, offline page for navigations
-  e.respondWith(
-    fetch(r).then(res => {
-      if (res.ok || res.type === "opaque") {
-        const copy = res.clone();
-        caches.open(CACHE).then(c => c.put(r, copy));
-      }
-      return res;
-    }).catch(async () => {
-      const hit = await caches.match(r, { ignoreSearch: true });
-      if (hit) return hit;
-      if (r.mode === "navigate") return (await caches.match("./index.html")) || caches.match("./offline.html");
-      return Response.error();
-    })
-  );
+  const sameOrigin = url.origin === location.origin;
+  const cdnJs = url.protocol === "https:" && url.hostname === "cdnjs.cloudflare.com";
+  if (!sameOrigin && !cdnJs) return;
+
+  // HTML is network-first so visitors receive page updates; cached visits work offline.
+  if (request.mode === "navigate") {
+    event.respondWith(navigationResponse(request));
+    return;
+  }
+
+  // Configuration and the worker script must be checked against the network.
+  if (isFreshConfigOrServiceWorker(url)) {
+    event.respondWith(networkFirst(request).catch(() => Response.error()));
+    return;
+  }
+
+  // Static assets enter the cache only when requested. PDF.js, its worker and
+  // standard fonts are therefore downloaded only when the editor first needs them.
+  if (isStaticAsset(url)) {
+    // Versioned URLs and PDF.js use cache-first. Their cache key is stable until
+    // a version bump, and large PDF assets must not be fetched on every revisit.
+    if (url.searchParams.has("v") || isHeavyPdfEngineAsset(request)) {
+      event.respondWith(cacheFirst(request).catch(() => Response.error()));
+    } else {
+      // Unversioned assets are refreshed in the background to avoid stale copies.
+      event.respondWith(staleWhileRevalidate(request, event));
+    }
+    return;
+  }
+
+  // Other same-origin GET requests use network-first with an offline cache fallback.
+  event.respondWith(networkFirst(request).catch(() => Response.error()));
 });
 
-/* ---- Optional hooks. They do nothing until you add a push server or register a sync. ---- */
-self.addEventListener("push", e => {
-  const d = e.data ? e.data.json() : { title: "EasyPDF", body: "You have an update." };
-  e.waitUntil(self.registration.showNotification(d.title, { body: d.body, icon: "icons/icon-192.png", badge: "icons/icon-96.png" }));
+/* Optional hooks: no push server or background-sync processing is configured. */
+self.addEventListener("push", event => {
+  const data = event.data ? event.data.json() : { title: "EasyPDF", body: "You have an update." };
+  event.waitUntil(self.registration.showNotification(data.title, {
+    body: data.body,
+    icon: "icons/icon-192.png",
+    badge: "icons/icon-96.png"
+  }));
 });
-self.addEventListener("notificationclick", e => {
-  e.notification.close();
-  e.waitUntil(clients.openWindow("./"));
+
+self.addEventListener("notificationclick", event => {
+  event.notification.close();
+  event.waitUntil(clients.openWindow("./"));
 });
+
 self.addEventListener("sync", () => { /* background sync placeholder */ });
-self.addEventListener("periodicsync", e => {
-  if (e.tag === "refresh-shell") e.waitUntil(caches.open(CACHE).then(c => c.add("./index.html")));
+
+self.addEventListener("periodicsync", event => {
+  if (event.tag === "refresh-shell") {
+    event.waitUntil(
+      caches.open(CACHE).then(cache => cache.add(HOME_URL))
+    );
+  }
 });

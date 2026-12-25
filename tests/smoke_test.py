@@ -17,8 +17,10 @@ home = (ROOT / "index.html").read_text(encoding="utf-8")
 config = (ROOT / "assets/config.js").read_text(encoding="utf-8")
 engine = (ROOT / "assets/easypdf.js").read_text(encoding="utf-8")
 sw = (ROOT / "sw.js").read_text(encoding="utf-8")
+
 check("https://api.easypdf.co.in" in config, "API base URL is not configured.")
 check("site-enhancements.js" in home, "Home page does not load enhancements.")
+
 consent = (ROOT / "assets/consent.js").read_text(encoding="utf-8")
 enhancements = (ROOT / "assets/site-enhancements.js").read_text(encoding="utf-8")
 check("window.EasyPDFConsent" in consent, "Consent manager API is missing.")
@@ -37,8 +39,8 @@ check('/pwa.js' in home, "PWA install script is missing.")
 check('application/ld+json' in home, "Homepage structured data is missing.")
 check("rep: { srv: 'repair', ext: PDF }" in engine, "Repair PDF is not wired to the repair endpoint.")
 
-# Phase 1 PWA regression checks: install only the minimal homepage shell.
-shell_match = re.search(r"const SHELL = \[(.*?)\\];", sw, re.DOTALL)
+# Phase 1 regression checks: install only the lightweight homepage shell.
+shell_match = re.search(r"const SHELL = \[(.*?)\];", sw, re.DOTALL)
 check(shell_match is not None, "Service-worker shell list is missing.")
 shell = shell_match.group(1) if shell_match else ""
 check('const CACHE = "easypdf-v16"' in sw, "Service-worker cache version was not bumped to v16.")
@@ -70,12 +72,14 @@ for forbidden in (
 ):
     check(forbidden not in shell, f"Heavy or tool-specific asset is still pre-cached: {forbidden}")
 
-check("function cacheFirst(request)" in sw, "On-demand static asset caching is missing.")
+check("function staleWhileRevalidate(request, event)" in sw, "Static asset stale-while-revalidate is missing.")
 check("function navigationResponse(request)" in sw, "Offline navigation fallback is missing.")
-check("request.mode === \\"navigate\\"" in sw, "Navigation strategy is missing.")
-check("request.method !== \\"GET\\"" in sw, "Non-GET requests are not explicitly bypassed.")
+check('request.mode === "navigate"' in sw, "Navigation strategy is missing.")
+check('request.method !== "GET"' in sw, "Non-GET requests are not explicitly bypassed.")
 check('url.pathname.endsWith("/share-target")' in sw, "PWA Share Target handling is missing.")
-check('caches.open(SHARE)' in sw, "PWA Share Target cache is missing.")
+check("caches.open(SHARE)" in sw, "PWA Share Target cache is missing.")
+check("function migrateOldCaches()" in sw, "Old offline cache migration is missing.")
+check("isHeavyPdfEngineAsset(request)" in sw, "Old PDF.js bundles are not excluded during migration.")
 check('self.addEventListener("periodicsync"' in sw, "Periodic shell refresh hook is missing.")
 
 check((ROOT / "google87958db414d318c8.html").exists(), "Search Console verification file is missing.")
@@ -86,7 +90,7 @@ for page in ROOT.rglob("*.html"):
     if any(part in {"assets", "icons", "screenshots", "vendor"} for part in page.parts):
         continue
     html = page.read_text(encoding="utf-8", errors="replace")
-    refs = re.findall(r"(?:src|href)=['\\"](/[^'\\"?#]+)", html)
+    refs = re.findall(r"""(?:src|href)=['"](/[^'"?#]+)""", html)
     for ref in refs:
         if ref.startswith(("/#", "/privacy", "/contact", "/mailto:")):
             continue
@@ -114,4 +118,5 @@ if errors:
     for error in errors:
         print(" -", error)
     raise SystemExit(1)
+
 print("PASS: EasyPDF static frontend smoke checks.")

@@ -73,6 +73,8 @@ for forbidden in (
     check(forbidden not in shell, f"Heavy or tool-specific asset is still pre-cached: {forbidden}")
 
 check("function staleWhileRevalidate(request, event)" in sw, "Static asset stale-while-revalidate is missing.")
+check("async function cacheFirst(request)" in sw, "Versioned/heavy asset cache-first path is missing.")
+check("url.searchParams.has(\"v\") || isHeavyPdfEngineAsset(request)" in sw, "Versioned and PDF.js cache rules are missing.")
 check("function navigationResponse(request)" in sw, "Offline navigation fallback is missing.")
 check('request.mode === "navigate"' in sw, "Navigation strategy is missing.")
 check('request.method !== "GET"' in sw, "Non-GET requests are not explicitly bypassed.")

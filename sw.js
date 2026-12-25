@@ -70,13 +70,22 @@ async function navigationResponse(request) {
   }
 }
 
-async function cacheFirst(request) {
+async function staleWhileRevalidate(request, event) {
   const cache = await caches.open(CACHE);
-  const hit = await cache.match(request);
-  if (hit) return hit;
+  const cached = await cache.match(request);
 
-  const response = await fetch(request);
-  return await putIfCacheable(cache, request, response);
+  // Update the cached copy in the background. Existing visitors receive the
+  // cached file immediately; first-time visitors wait for the network.
+  const refresh = fetch(request)
+    .then(response => putIfCacheable(cache, request, response))
+    .catch(() => null);
+
+  if (cached) {
+    event.waitUntil(refresh.then(() => undefined));
+    return cached;
+  }
+
+  return (await refresh) || Response.error();
 }
 
 async function isFreshConfigOrServiceWorker(url) {
@@ -87,8 +96,7 @@ async function isFreshConfigOrServiceWorker(url) {
 
 function isStaticAsset(url) {
   if (url.origin === location.origin) return STATIC_FILE.test(url.pathname);
-  // The editor loads pdf-lib from this trusted CDN. Keep its first download
-  // network-backed, then reuse it from the service-worker cache when available.
+  // The editor loads pdf-lib from this trusted CDN; cache it after first use.
   return url.protocol === "https:" &&
     url.hostname === "cdnjs.cloudflare.com" &&
     STATIC_FILE.test(url.pathname);
@@ -157,19 +165,16 @@ self.addEventListener("fetch", event => {
     return;
   }
 
-  // Configuration is small but may change independently of the app shell.
+  // Configuration and the worker script must be checked against the network.
   if (isFreshConfigOrServiceWorker(url)) {
     event.respondWith(networkFirst(request).catch(() => Response.error()));
     return;
   }
 
-  // Cache static assets on first use. This is what makes PDF.js lazy:
-  // the library, worker and fonts enter the cache only when the editor requests them.
+  // Static assets enter the cache only when requested. PDF.js, its worker and
+  // standard fonts are therefore downloaded only when the editor first needs them.
   if (isStaticAsset(url)) {
-    event.respondWith(cacheFirst(request).catch(async () => {
-      const cache = await caches.open(CACHE);
-      return (await cache.match(request)) || Response.error();
-    }));
+    event.respondWith(staleWhileRevalidate(request, event));
     return;
   }
 
@@ -177,7 +182,7 @@ self.addEventListener("fetch", event => {
   event.respondWith(networkFirst(request).catch(() => Response.error()));
 });
 
-/* Optional hooks: no push service or background-sync processing is configured. */
+/* Optional hooks: no push server or background-sync processing is configured. */
 self.addEventListener("push", event => {
   const data = event.data ? event.data.json() : { title: "EasyPDF", body: "You have an update." };
   event.waitUntil(self.registration.showNotification(data.title, {

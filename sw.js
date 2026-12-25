@@ -70,6 +70,16 @@ async function navigationResponse(request) {
   }
 }
 
+
+async function cacheFirst(request) {
+  const cache = await caches.open(CACHE);
+  const cached = await cache.match(request);
+  if (cached) return cached;
+
+  const response = await fetch(request);
+  return await putIfCacheable(cache, request, response);
+}
+
 function staleWhileRevalidate(request, event) {
   const cachePromise = caches.open(CACHE);
   const cachedPromise = cachePromise.then(cache => cache.match(request));
@@ -197,7 +207,14 @@ self.addEventListener("fetch", event => {
   // Static assets enter the cache only when requested. PDF.js, its worker and
   // standard fonts are therefore downloaded only when the editor first needs them.
   if (isStaticAsset(url)) {
-    event.respondWith(staleWhileRevalidate(request, event));
+    // Versioned URLs and PDF.js use cache-first. Their cache key is stable until
+    // a version bump, and large PDF assets must not be fetched on every revisit.
+    if (url.searchParams.has("v") || isHeavyPdfEngineAsset(request)) {
+      event.respondWith(cacheFirst(request).catch(() => Response.error()));
+    } else {
+      // Unversioned assets are refreshed in the background to avoid stale copies.
+      event.respondWith(staleWhileRevalidate(request, event));
+    }
     return;
   }
 

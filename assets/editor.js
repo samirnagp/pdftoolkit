@@ -6,7 +6,7 @@
   const $ = id => document.getElementById(id);
   if (!$('ed')) return;
   const VENDOR = '/assets/vendor/pdfjs/';
-  const PDFLIB_URL = 'https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js';
+  const PDFLIB_URL = '/assets/vendor/pdf-lib/pdf-lib.min.js?v=1.17.1';
   const SIZES = { s: { text: 12, pen: 2 }, m: { text: 18, pen: 4 }, l: { text: 28, pen: 8 } };
   const BLACK = '#111111', YELLOW = '#fcc419';
   const loadPdfJs = () => window.pdfjsLib ? Promise.resolve(window.pdfjsLib) : new Promise((resolve, reject) => {

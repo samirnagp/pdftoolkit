@@ -43,7 +43,7 @@ check("rep: { srv: 'repair', ext: PDF }" in engine, "Repair PDF is not wired to 
 shell_match = re.search(r"const SHELL = \[(.*?)\];", sw, re.DOTALL)
 check(shell_match is not None, "Service-worker shell list is missing.")
 shell = shell_match.group(1) if shell_match else ""
-check('const CACHE = "easypdf-v16"' in sw, "Service-worker cache version was not bumped to v16.")
+check('const CACHE = "easypdf-v19"' in sw, "Service-worker cache version was not bumped to v19.")
 
 for required in (
     "./",
@@ -81,7 +81,45 @@ check('request.method !== "GET"' in sw, "Non-GET requests are not explicitly byp
 check('url.pathname.endsWith("/share-target")' in sw, "PWA Share Target handling is missing.")
 check("caches.open(SHARE)" in sw, "PWA Share Target cache is missing.")
 check("function migrateOldCaches()" in sw, "Old offline cache migration is missing.")
+check("function isMigrationExcluded(request)" in sw, "Migration exclusion policy is missing.")
+check("if (isMigrationExcluded(request)) continue;" in sw, "Migration does not apply its exclusion policy.")
 check("isHeavyPdfEngineAsset(request)" in sw, "Old PDF.js bundles are not excluded during migration.")
+check("isFreshConfigOrServiceWorker(url)" in sw, "Old configuration and service-worker scripts are not excluded.")
+check(r"/\.(?:css|js|mjs)$/i.test(url.pathname)" in sw, "Old JavaScript and CSS files are not excluded.")
+check("url.origin !== location.origin" in sw, "Cross-origin resources are not excluded from migration.")
+check("const MAX_MIGRATED_ENTRIES = 200" in sw, "Old-cache migration is not bounded.")
+check("requests.sort((a, b) =>" in sw, "Visited HTML pages are not prioritised during migration.")
+check("let hasUnmigratedEligibleEntries = false" in sw, "Migration tracks entries left behind")
+check("if (hasUnmigratedEligibleEntries) {" in sw, "Incomplete migration is detected before old-cache deletion")
+migration_cleanup = " ".join(sw.split())
+check("if (hasUnmigratedEligibleEntries) { break; } await caches.delete(key);" in migration_cleanup,
+      "Old cache is deleted only after all eligible entries are migrated")
+check("if (migrated >= MAX_MIGRATED_ENTRIES)" in sw, "Migration enforces its entry limit")
+check("return { migrated };" in sw, "Migration reports the number of copied entries")
+check('a.destination === "document"' in sw, "Migration prioritizes document requests")
+check('aUrl.pathname.endsWith("/")' in sw, "Migration prioritizes directory-style routes")
+pdf_lib_path = ROOT / "assets/vendor/pdf-lib/pdf-lib.min.js"
+pdf_lib_license = ROOT / "assets/vendor/pdf-lib/LICENSE.md"
+editor_source = (ROOT / "assets/editor.js").read_text()
+tools_source = (ROOT / "assets/easypdf.js").read_text()
+
+check(pdf_lib_path.is_file() and pdf_lib_path.stat().st_size > 400_000,
+      "Locally bundled PDF-lib file is missing or unexpectedly small.")
+check(pdf_lib_license.is_file(), "PDF-lib licence file is missing.")
+check("const PDFLIB_URL = '/assets/vendor/pdf-lib/pdf-lib.min.js?v=1.17.1';" in editor_source,
+      "Editor does not load local PDF-lib.")
+check("const PDFLIB_URL = '/assets/vendor/pdf-lib/pdf-lib.min.js?v=1.17.1';" in tools_source,
+      "Browser PDF tools do not load local PDF-lib.")
+check("cdnjs.cloudflare.com/ajax/libs/pdf-lib" not in editor_source + tools_source + sw,
+      "Old external PDF-lib CDN reference remains.")
+check("function isPdfLibCdnAsset(url)" not in sw,
+      "Obsolete cross-origin PDF-lib handler remains.")
+check("if (url.origin !== location.origin) return;" in sw,
+      "Service worker does not enforce same-origin interception.")
+check('url.searchParams.has("v") || isHeavyPdfEngineAsset(request)' in sw,
+      "Versioned local PDF-lib does not use cache-first strategy.")
+check('if (!t.srv) loadPdfLib().catch' in tools_source,
+      "Browser-based PDF tools no longer preload PDF-lib.")
 check('self.addEventListener("periodicsync"' in sw, "Periodic shell refresh hook is missing.")
 
 check((ROOT / "google87958db414d318c8.html").exists(), "Search Console verification file is missing.")

@@ -1,6 +1,6 @@
 /* EasyPDF service worker: lightweight app shell, on-demand tool caching and offline support.
    Bump CACHE whenever an unversioned static asset or app-shell file changes. */
-const CACHE = "easypdf-v16";
+const CACHE = "easypdf-v19";
 const SHARE = "pdfkit-share";
 
 /*
@@ -104,11 +104,7 @@ function isFreshConfigOrServiceWorker(url) {
 }
 
 function isStaticAsset(url) {
-  if (url.origin === location.origin) return STATIC_FILE.test(url.pathname);
-  // pdf-lib is loaded from this specific trusted CDN by the browser-side tools.
-  return url.protocol === "https:" &&
-    url.hostname === "cdnjs.cloudflare.com" &&
-    STATIC_FILE.test(url.pathname);
+  return url.origin === location.origin && STATIC_FILE.test(url.pathname);
 }
 
 function isHeavyPdfEngineAsset(request) {
@@ -117,9 +113,23 @@ function isHeavyPdfEngineAsset(request) {
     path.includes("/assets/vendor/pdjfs/");
 }
 
+/*
+ * Do not migrate release-sensitive resources from an older cache.
+ * They must be fetched from the current deployment.
+ */
+function isMigrationExcluded(request) {
+  const url = new URL(request.url);
+  return url.origin !== location.origin ||
+    isFreshConfigOrServiceWorker(url) ||
+    isHeavyPdfEngineAsset(request) ||
+    /\.(?:css|js|mjs)$/i.test(url.pathname);
+}
+
 async function migrateOldCaches() {
   const current = await caches.open(CACHE);
   const keys = await caches.keys();
+  const MAX_MIGRATED_ENTRIES = 200;
+  let migrated = 0;
 
   for (const key of keys) {
     if (!/^easypdf-v\d+$/.test(key) || key === CACHE) continue;
@@ -127,18 +137,51 @@ async function migrateOldCaches() {
     const previous = await caches.open(key);
     const requests = await previous.keys();
 
-    // Preserve already-visited offline pages and assets, but discard the
-    // old installation's eager PDF.js download so the new worker stays light.
+    requests.sort((a, b) => {
+      const aUrl = new URL(a.url);
+      const bUrl = new URL(b.url);
+
+      const aIsPage =
+        a.mode === "navigate" ||
+        a.destination === "document" ||
+        aUrl.pathname.endsWith(".html") ||
+        aUrl.pathname.endsWith("/");
+
+      const bIsPage =
+        b.mode === "navigate" ||
+        b.destination === "document" ||
+        bUrl.pathname.endsWith(".html") ||
+        bUrl.pathname.endsWith("/");
+
+      return Number(bIsPage) - Number(aIsPage);
+    });
+
+    let hasUnmigratedEligibleEntries = false;
+
     for (const request of requests) {
-      if (isHeavyPdfEngineAsset(request)) continue;
+      if (isMigrationExcluded(request)) continue;
       if (await current.match(request)) continue;
 
       const response = await previous.match(request);
-      if (response) await current.put(request, response);
+      if (!response) continue;
+
+      if (migrated >= MAX_MIGRATED_ENTRIES) {
+        hasUnmigratedEligibleEntries = true;
+        break;
+      }
+
+      await current.put(request, response);
+      migrated++;
+    }
+
+    if (hasUnmigratedEligibleEntries) {
+      break;
     }
 
     await caches.delete(key);
   }
+
+  return { migrated };
 }
 
 self.addEventListener("install", event => {
@@ -188,9 +231,8 @@ self.addEventListener("fetch", event => {
   // Never intercept uploads or other non-GET requests (including PDF API jobs).
   if (request.method !== "GET") return;
 
-  const sameOrigin = url.origin === location.origin;
-  const cdnJs = url.protocol === "https:" && url.hostname === "cdnjs.cloudflare.com";
-  if (!sameOrigin && !cdnJs) return;
+  // Only intercept same-origin requests. External CDN assets are not cached.
+  if (url.origin !== location.origin) return;
 
   // HTML is network-first so visitors receive page updates; cached visits work offline.
   if (request.mode === "navigate") {

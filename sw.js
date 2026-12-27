@@ -1,6 +1,6 @@
 /* EasyPDF service worker: lightweight app shell, on-demand tool caching and offline support.
    Bump CACHE whenever an unversioned static asset or app-shell file changes. */
-const CACHE = "easypdf-v19";
+const CACHE = "easypdf-v20";
 const SHARE = "pdfkit-share";
 
 /*
@@ -37,19 +37,35 @@ const OFFLINE_URL = new URL("./offline.html", SCOPE_URL).href;
 
 async function putIfCacheable(cache, request, response) {
   if (response && (response.ok || response.type === "opaque")) {
-    await cache.put(request, response.clone());
+    try {
+      await cache.put(request, response.clone());
+    } catch (error) {
+      // Cache Storage is best-effort; preserve the successful network response.
+    }
   }
   return response;
 }
 
 async function networkFirst(request) {
-  const cache = await caches.open(CACHE);
+  let cache = null;
+  try {
+    cache = await caches.open(CACHE);
+  } catch (error) {
+    // Continue to the network when Cache Storage is unavailable.
+  }
+
   try {
     const response = await fetch(request);
-    return await putIfCacheable(cache, request, response);
+    return cache ? await putIfCacheable(cache, request, response) : response;
   } catch (error) {
-    const hit = await cache.match(request, { ignoreSearch: true });
-    if (hit) return hit;
+    if (cache) {
+      try {
+        const hit = await cache.match(request, { ignoreSearch: true });
+        if (hit) return hit;
+      } catch (cacheError) {
+        // Preserve the original network failure.
+      }
+    }
     throw error;
   }
 }
@@ -58,33 +74,57 @@ async function navigationResponse(request) {
   try {
     return await networkFirst(request);
   } catch (error) {
-    const cache = await caches.open(CACHE);
-    const visitedPage = await cache.match(request, { ignoreSearch: true });
-    if (visitedPage) return visitedPage;
+    try {
+      const cache = await caches.open(CACHE);
+      const visitedPage = await cache.match(request, { ignoreSearch: true });
+      if (visitedPage) return visitedPage;
 
-    // A page that has never been visited offline falls back to the app shell.
-    return (await cache.match(HOME_URL)) ||
-      (await cache.match(INDEX_URL)) ||
-      (await cache.match(OFFLINE_URL)) ||
-      Response.error();
+      // A page that has never been visited offline falls back to the app shell.
+      return (await cache.match(HOME_URL)) ||
+        (await cache.match(INDEX_URL)) ||
+        (await cache.match(OFFLINE_URL)) ||
+        Response.error();
+    } catch (cacheError) {
+      // Cache Storage may also be unavailable; do not reject the fetch event.
+      return Response.error();
+    }
   }
 }
 
 
 async function cacheFirst(request) {
-  const cache = await caches.open(CACHE);
-  const cached = await cache.match(request);
-  if (cached) return cached;
+  let cache = null;
+  try {
+    cache = await caches.open(CACHE);
+    const cached = await cache.match(request);
+    if (cached) return cached;
+  } catch (error) {
+    // Fall back to the network when Cache Storage cannot be read.
+    cache = null;
+  }
 
   const response = await fetch(request);
-  return await putIfCacheable(cache, request, response);
+  return cache ? await putIfCacheable(cache, request, response) : response;
 }
 
 function staleWhileRevalidate(request, event) {
-  const cachePromise = caches.open(CACHE);
-  const cachedPromise = cachePromise.then(cache => cache.match(request));
-  const refreshPromise = cachePromise
-    .then(cache => fetch(request).then(response => putIfCacheable(cache, request, response)))
+  const cachedPromise = caches.open(CACHE)
+    .then(cache => cache.match(request))
+    .catch(() => null);
+
+  // Fetch independently of Cache Storage so cache failures cannot block the request.
+  const refreshPromise = fetch(request)
+    .then(async response => {
+      if (response && (response.ok || response.type === "opaque")) {
+        try {
+          const cache = await caches.open(CACHE);
+          await putIfCacheable(cache, request, response);
+        } catch (error) {
+          // Keep the network response even when caching is unavailable.
+        }
+      }
+      return response;
+    })
     .catch(() => null);
 
   // Register background refresh synchronously during fetch-event dispatch.
@@ -113,6 +153,16 @@ function isHeavyPdfEngineAsset(request) {
     path.includes("/assets/vendor/pdjfs/");
 }
 
+function isWithinScope(url) {
+  const scope = new URL(SCOPE_URL);
+  const scopePath = scope.pathname.endsWith("/")
+    ? scope.pathname
+    : scope.pathname + "/";
+
+  return url.origin === scope.origin &&
+    (url.pathname === scope.pathname || url.pathname.startsWith(scopePath));
+}
+
 /*
  * Do not migrate release-sensitive resources from an older cache.
  * They must be fetched from the current deployment.
@@ -120,22 +170,37 @@ function isHeavyPdfEngineAsset(request) {
 function isMigrationExcluded(request) {
   const url = new URL(request.url);
   return url.origin !== location.origin ||
+    !isWithinScope(url) ||
     isFreshConfigOrServiceWorker(url) ||
     isHeavyPdfEngineAsset(request) ||
     /\.(?:css|js|mjs)$/i.test(url.pathname);
 }
 
 async function migrateOldCaches() {
-  const current = await caches.open(CACHE);
-  const keys = await caches.keys();
-  const MAX_MIGRATED_ENTRIES = 200;
+  const MAX_PROCESSED_ENTRIES = 200;
   let migrated = 0;
+  let processed = 0;
+  let current;
+  let keys;
+
+  try {
+    current = await caches.open(CACHE);
+    keys = await caches.keys();
+  } catch (error) {
+    return { migrated, complete: false };
+  }
 
   for (const key of keys) {
     if (!/^easypdf-v\d+$/.test(key) || key === CACHE) continue;
 
-    const previous = await caches.open(key);
-    const requests = await previous.keys();
+    let previous;
+    let requests;
+    try {
+      previous = await caches.open(key);
+      requests = await previous.keys();
+    } catch (error) {
+      return { migrated, complete: false };
+    }
 
     requests.sort((a, b) => {
       const aUrl = new URL(a.url);
@@ -156,32 +221,52 @@ async function migrateOldCaches() {
       return Number(bIsPage) - Number(aIsPage);
     });
 
-    let hasUnmigratedEligibleEntries = false;
-
     for (const request of requests) {
       if (isMigrationExcluded(request)) continue;
-      if (await current.match(request)) continue;
+      if (processed >= MAX_PROCESSED_ENTRIES) {
+        return { migrated, complete: false };
+      }
+      processed++;
 
-      const response = await previous.match(request);
-      if (!response) continue;
-
-      if (migrated >= MAX_MIGRATED_ENTRIES) {
-        hasUnmigratedEligibleEntries = true;
-        break;
+      let response;
+      try {
+        if (await current.match(request)) {
+          // A previous activation copied this entry; remove its duplicate.
+          await previous.delete(request);
+          continue;
+        }
+        response = await previous.match(request);
+      } catch (error) {
+        return { migrated, complete: false };
       }
 
-      await current.put(request, response);
+      if (!response) continue;
+
+      try {
+        await current.put(request, response.clone());
+      } catch (error) {
+        // The source entry remains available for a later activation.
+        return { migrated, complete: false };
+      }
+
+      try {
+        await previous.delete(request);
+      } catch (error) {
+        // The copied entry is safe; retain the source if deletion fails.
+        return { migrated, complete: false };
+      }
+
       migrated++;
     }
 
-    if (hasUnmigratedEligibleEntries) {
-      break;
+    try {
+      await caches.delete(key);
+    } catch (error) {
+      return { migrated, complete: false };
     }
-
-    await caches.delete(key);
   }
 
-  return { migrated };
+  return { migrated, complete: true };
 }
 
 self.addEventListener("install", event => {
@@ -189,13 +274,21 @@ self.addEventListener("install", event => {
   event.waitUntil(
     caches.open(CACHE)
       .then(cache => Promise.allSettled(SHELL.map(url => cache.add(url))))
+      .catch(error => {
+        console.warn("EasyPDF shell caching unavailable; continuing installation.", error);
+      })
       .then(() => self.skipWaiting())
   );
 });
 
 self.addEventListener("activate", event => {
   event.waitUntil(
-    migrateOldCaches().then(() => self.clients.claim())
+    migrateOldCaches()
+      .catch(error => {
+        console.warn("EasyPDF cache migration failed; preserving old caches.", error);
+        return { migrated: 0, complete: false };
+      })
+      .then(() => self.clients.claim())
   );
 });
 

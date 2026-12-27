@@ -2,8 +2,8 @@
 
 This document describes the **live EasyPDF.co.in production topology on the Hostinger VPS** and the controlled procedure for future frontend releases. It supersedes the older GitHub Pages / Render deployment instructions.
 
-**Last verified:** 24 December 2026  
-**Repository release branch:** integration/vps-production-20261224  
+**Last verified:** 24 December 2026
+**Repository release branch:** integration/vps-production-20261224
 **Application release commit at the time of this deployment:** 5eca20d590da9287fe07ecfe0853f3a918a64a16
 
 ## 1. Live architecture
@@ -53,11 +53,11 @@ The domain uses Cloudflare DNS. Do not change nameservers at GoDaddy as part of 
 
 ### VPS and ingress
 
-- VPS public IPv4: 189.72.187.242
+- VPS public IPv4: [VPS address recorded privately]
 - Public ingress ports: TCP 80 and 443; SSH uses TCP 22.
 - Traefik runs in Docker with host networking.
-- Traefik's Docker Compose file: /docker/traefik/docker-compose.yml
-- Traefik dynamic file directory on the host: /docker/traefik/dynamic
+- Traefik Compose file: host-local path omitted; inspect the active VPS configuration.
+- Traefik dynamic file directory: inspect the active file-provider mount on the VPS.
 - The directory is mounted read-only into Traefik as /etc/traefik/dynamic.
 - The file provider watches the directory, so dynamic route changes are loaded without a Traefik container restart.
 
@@ -69,11 +69,11 @@ The website records currently point to the VPS:
 
 | Name | Type | Target | Proxy |
 |---|---|---|---|
-| @ | A | 189.72.187.242 | Proxied |
+| @ | A | [VPS address recorded privately] | Proxied |
 | www | CNAME | easypdf.co.in | Proxied |
-| api | A | 189.72.187.242 | DNS only |
-| api-staging | A | 189.72.187.242 | DNS only |
-| easypdf-staging | A | 189.72.187.242 | DNS only |
+| api | A | [VPS address recorded privately] | DNS only |
+| api-staging | A | [VPS address recorded privately] | DNS only |
+| easypdf-staging | A | [VPS address recorded privately] | DNS only |
 
 Other DNS records, including email authentication records, must be preserved. Do not replace the Cloudflare zone or edit unrelated TXT/MX records during frontend work.
 
@@ -91,11 +91,9 @@ Do not switch Cloudflare to Flexible. Keep Full (strict) while the valid origin 
 
 ### Traefik dynamic routes
 
-Production frontend route file:
+The production frontend route file path is intentionally omitted. Inspect the active file-provider configuration before editing.
 
-/docker/traefik/dynamic/easypdf-frontend-production.yml
-
-Its effective configuration is:
+Illustrative route structure only; this is not the live configuration:
 
 ~~~yaml
 http:
@@ -112,22 +110,22 @@ http:
     easypdf-frontend-production:
       loadBalancer:
         servers:
-          - url: "http://127.0.0.1:18096"
+          - url: "http://127.0.0.1:18000" # illustrative port only
 ~~~
 
-The production API route is in /docker/traefik/dynamic/easypdf.yml:
+The production API route file is host-local; inspect the active Traefik configuration.
 
 - Host: api.easypdf.co.in
 - Traefik service: easypdf-backend
-- Upstream: http://127.0.0.1:8000
+- Upstream: existing host-local API address; inspect the active route.
 - TLS resolver: letsencrypt
 
 Staging routes are separate:
 
 | Hostname | Upstream |
 |---|---|
-| easypdf-staging.easypdf.co.in | http://127.0.0.1:8082 |
-| api-staging.easypdf.co.in | http://127.0.0.1:8002 |
+| easypdf-staging.easypdf.co.in | host-local upstream omitted; inspect staging route |
+| api-staging.easypdf.co.in | host-local upstream omitted; inspect staging route |
 
 Do not reuse staging routes or ports for production.
 
@@ -135,9 +133,9 @@ Do not reuse staging routes or ports for production.
 
 The running frontend container retains its rollout-era candidate name:
 
-- Container: easypdf-frontend-production-candidate
-- Image: easypdf-frontend-production-candidate:20261224
-- Host binding: 127.0.0.1:18096 to container port 80
+- Container: inspect the live container name using docker ps.
+- Image and tag: inspect the live image using docker ps.
+- Host binding: loopback-only; inspect the live Docker port mapping.
 - Restart policy: unless-stopped
 - Health check: Nginx root request, expected healthy
 
@@ -152,7 +150,7 @@ The container is loopback-bound; it is not intended to receive direct public tra
 - Frontend upload limit: 25 MB; it must remain consistent with the backend limit.
 - API health check: GET https://api.easypdf.co.in/health
 - Production CORS allows https://easypdf.co.in and https://www.easypdf.co.in.
-- The API is separately routed to the existing service on loopback port 8000.
+- The API is separately routed to its existing host-local service. Inspect the active route; do not change it during a frontend-only release.
 
 Do not put private backend credentials in frontend JavaScript. Do not restart or replace the production API as part of a frontend-only release.
 
@@ -188,29 +186,29 @@ The Permissions-Policy currently disables camera access. Review this intentional
 - security-headers.conf: origin security headers.
 - assets/config.js: public API base URL and frontend integration settings.
 - render.yaml: legacy Render static-site manifest; it is not the live production deployment target.
-- compose.yml: local/test frontend service bound to 127.0.0.1:8081; it is not the production service definition.
+- compose.yml: local/test frontend service; inspect its port mapping. It is not the production service definition.
 - CNAME: retained for the legacy GitHub Pages custom-domain configuration. Current DNS points the website to the VPS, not GitHub Pages.
 
 The production Docker build is run from the repository root:
 
 ~~~bash
-docker build -f Dockerfile -t easypdf-frontend:RELEASE_TAG .
+: "${RELEASE_TAG:?Set a unique release tag first}"
+docker build -f Dockerfile -t "easypdf-frontend:${RELEASE_TAG}" .
 ~~~
 
 Do not serve the repository root directly. The Nginx image copies the static site into /usr/share/nginx/html and keeps the Nginx configuration files outside the public website directory.
 
 ## 4. Controlled frontend deployment procedure
 
-Use the release worktree on the VPS:
-
-/docker/easypdf-vps-integration
+Run from the approved release worktree on the VPS. Its host-local path is intentionally omitted from this repository. Set RELEASE_WORKTREE to that verified path before running the commands below.
 
 The current release branch is integration/vps-production-20261224. Before deploying, confirm the intended commit has been reviewed and pushed to GitHub.
 
 ### A. Verify source and tests
 
 ~~~bash
-cd /docker/easypdf-vps-integration
+: "${RELEASE_WORKTREE:?Set the approved release worktree path first}"
+cd "$RELEASE_WORKTREE"
 git status --short --branch
 git rev-parse HEAD
 python3 tests/smoke_test.py
@@ -224,7 +222,8 @@ Do not deploy from a dirty worktree or from an unrelated branch. Do not use git 
 Use a new release tag rather than overwriting the currently running image:
 
 ~~~bash
-docker build -f Dockerfile -t easypdf-frontend:RELEASE_TAG .
+: "${RELEASE_TAG:?Set a unique release tag first}"
+docker build -f Dockerfile -t "easypdf-frontend:${RELEASE_TAG}" .
 ~~~
 
 Check that the build succeeds. The production assets/config.js must point to https://api.easypdf.co.in, not a localhost, staging, or preview API.
@@ -236,27 +235,61 @@ Choose and check a free localhost port before starting the container. Do not bin
 Example only (confirm the port is free and choose unique names/tags first):
 
 ~~~bash
+: "${RELEASE_CONTAINER:?Set a unique replacement container name}"
+: "${RELEASE_TAG:?Set the built image release tag}"
+: "${RELEASE_PORT:?Set a verified free loopback port}"
+
+case "$RELEASE_PORT" in
+  ''|*[!0-9]*) echo "Invalid RELEASE_PORT"; exit 1 ;;
+esac
+if [ "$RELEASE_PORT" -lt 1024 ] || [ "$RELEASE_PORT" -gt 65535 ]; then
+  echo "RELEASE_PORT must be between 1024 and 65535"; exit 1
+fi
+if docker container inspect "$RELEASE_CONTAINER" >/dev/null 2>&1; then
+  echo "STOP: replacement container name already exists"; exit 1
+fi
+docker image inspect "easypdf-frontend:${RELEASE_TAG}" >/dev/null
+
+if docker ps --format '{{.Ports}}' | grep -Fq ":${RELEASE_PORT}->"; then
+  echo "STOP: Docker already publishes this port"; exit 1
+fi
+if ss -H -ltn "sport = :${RELEASE_PORT}" | grep -q .; then
+  echo "STOP: a TCP listener already uses this port"; exit 1
+fi
+
+# Docker's publish operation is the final authority if a race occurs.
 docker run -d \
-  --name easypdf-frontend-RELEASE \
+  --name "$RELEASE_CONTAINER" \
   --restart unless-stopped \
-  --publish 127.0.0.1:18097:80 \
-  easypdf-frontend:RELEASE_TAG
+  --publish "127.0.0.1:${RELEASE_PORT}:80" \
+  "easypdf-frontend:${RELEASE_TAG}"
 ~~~
 
 Wait for the Docker health check to report healthy, then test the replacement directly:
 
 ~~~bash
-docker inspect -f '{{.State.Status}} {{.State.Health.Status}}' easypdf-frontend-RELEASE
-curl -fsSI http://127.0.0.1:18097/
-curl -fsS http://127.0.0.1:18097/assets/config.js | grep 'const API ='
-curl -fsSI http://127.0.0.1:18097/manifest.webmanifest
+: "${RELEASE_CONTAINER:?Set the replacement container name}"
+: "${RELEASE_PORT:?Set the replacement loopback port}"
+docker inspect -f '{{.State.Status}} {{.State.Health.Status}}' "$RELEASE_CONTAINER"
+curl -fsSI "http://127.0.0.1:${RELEASE_PORT}/"
+curl -fsS "http://127.0.0.1:${RELEASE_PORT}/assets/config.js" |
+  grep -F 'const API = "https://api.easypdf.co.in"'
+curl -fsSI "http://127.0.0.1:${RELEASE_PORT}/manifest.webmanifest"
 ~~~
 
 Also test representative tool routes, legal pages, service worker, robots.txt, ads.txt and sitemap.xml.
 
 ### D. Switch the Traefik upstream atomically
 
-Back up /docker/traefik/dynamic/easypdf-frontend-production.yml before changing it. Change only the frontend service's upstream URL to the newly tested loopback port. Preserve:
+Set FRONTEND_ROUTE_FILE to the verified active frontend route file. Its host-local path is intentionally omitted.
+
+~~~bash
+: "${FRONTEND_ROUTE_FILE:?Set the verified active frontend route file}"
+test -f "$FRONTEND_ROUTE_FILE"
+cp -a "$FRONTEND_ROUTE_FILE" "$FRONTEND_ROUTE_FILE.bak.$(date -u +%Y%m%dT%H%M%SZ)"
+~~~
+
+Change only the frontend service's upstream URL to the newly tested loopback port. Preserve:
 
 - Host rules for apex and www.
 - websecure entrypoint.
@@ -302,7 +335,7 @@ If an origin/DNS migration is specifically required:
 6. Keep Cloudflare at Full (strict).
 7. Recheck public HTTPS responses and the single HSTS header.
 
-The pre-VPS GitHub Pages apex A records were 185.199.108.153, 185.199.111.153, 185.199.109.153 and 185.199.110.153. They were replaced by the VPS origin record. Treat them as historical values, not as an automatic rollback instruction; verify the GitHub Pages configuration and certificate before restoring any previous DNS target.
+Historical GitHub Pages DNS targets are intentionally omitted. Before any DNS rollback, inspect the current DNS zone and verify the previous hosting configuration and certificate. Do not infer rollback targets from this document.
 
 ## 6. Verification commands
 
@@ -327,7 +360,8 @@ for host in easypdf.co.in www.easypdf.co.in; do
 done
 
 # Current frontend container
-docker inspect -f '{{.State.Status}} {{.State.Health.Status}}' easypdf-frontend-production-candidate
+: "${CURRENT_FRONTEND_CONTAINER:?Set the exact live frontend container name from docker ps}"
+docker inspect -f '{{.State.Status}} {{.State.Health.Status}}' "$CURRENT_FRONTEND_CONTAINER"
 ~~~
 
 For a full release, also run the repository smoke test and browser-based workflow checks documented above.

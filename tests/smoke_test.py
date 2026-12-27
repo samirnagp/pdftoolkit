@@ -43,7 +43,7 @@ check("rep: { srv: 'repair', ext: PDF }" in engine, "Repair PDF is not wired to 
 shell_match = re.search(r"const SHELL = \[(.*?)\];", sw, re.DOTALL)
 check(shell_match is not None, "Service-worker shell list is missing.")
 shell = shell_match.group(1) if shell_match else ""
-check('const CACHE = "easypdf-v19"' in sw, "Service-worker cache version was not bumped to v19.")
+check('const CACHE = "easypdf-v20"' in sw, "Service-worker cache version was not bumped to v20.")
 
 for required in (
     "./",
@@ -76,6 +76,10 @@ check("function staleWhileRevalidate(request, event)" in sw, "Static asset stale
 check("async function cacheFirst(request)" in sw, "Versioned/heavy asset cache-first path is missing.")
 check("url.searchParams.has(\"v\") || isHeavyPdfEngineAsset(request)" in sw, "Versioned and PDF.js cache rules are missing.")
 check("function navigationResponse(request)" in sw, "Offline navigation fallback is missing.")
+check("shell caching unavailable; continuing installation." in sw,
+      "Install does not handle Cache Storage open failures.")
+check("Cache Storage may also be unavailable; do not reject the fetch event." in sw,
+      "Navigation fallback does not handle Cache Storage failure.")
 check('request.mode === "navigate"' in sw, "Navigation strategy is missing.")
 check('request.method !== "GET"' in sw, "Non-GET requests are not explicitly bypassed.")
 check('url.pathname.endsWith("/share-target")' in sw, "PWA Share Target handling is missing.")
@@ -87,15 +91,56 @@ check("isHeavyPdfEngineAsset(request)" in sw, "Old PDF.js bundles are not exclud
 check("isFreshConfigOrServiceWorker(url)" in sw, "Old configuration and service-worker scripts are not excluded.")
 check(r"/\.(?:css|js|mjs)$/i.test(url.pathname)" in sw, "Old JavaScript and CSS files are not excluded.")
 check("url.origin !== location.origin" in sw, "Cross-origin resources are not excluded from migration.")
-check("const MAX_MIGRATED_ENTRIES = 200" in sw, "Old-cache migration is not bounded.")
+
+check("const MAX_PROCESSED_ENTRIES = 200" in sw, "Old-cache migration work is not bounded.")
+
+# Corrective service-worker safeguards.
+check("Cache Storage is best-effort" in sw, "Cache writes are not best-effort.")
+check("function isWithinScope(url)" in sw, "Migration scope helper is missing.")
+check("!isWithinScope(url)" in sw, "Out-of-scope entries are not excluded.")
+check("url.pathname.startsWith(scopePath)" in sw, "Scope matching does not use a path boundary.")
+check("url.pathname === scope.pathname" in sw, "Scope matching omits the exact scope path.")
+check("return { migrated, complete: false };" in sw, "Incomplete migration result is missing.")
+check("return { migrated, complete: true };" in sw, "Successful migration result is missing.")
+check("await current.put(request, response.clone());" in sw, "Migration response is not cloned.")
+check("await previous.delete(request);" in sw, "Successfully copied entries are not removed from the old cache.")
+check("The copied entry is safe; retain the source if deletion fails." in sw,
+      "Old-cache deletion failures are not handled safely.")
+check("The source entry remains available for a later activation." in sw, "Failed migration does not preserve its source entry.")
+check("const refreshPromise = fetch(request)" in sw, "Network refresh is coupled to cache access.")
+check(".catch(error =>" in sw, "Service-worker activation does not guard migration errors.")
+
 check("requests.sort((a, b) =>" in sw, "Visited HTML pages are not prioritised during migration.")
-check("let hasUnmigratedEligibleEntries = false" in sw, "Migration tracks entries left behind")
-check("if (hasUnmigratedEligibleEntries) {" in sw, "Incomplete migration is detected before old-cache deletion")
-migration_cleanup = " ".join(sw.split())
-check("if (hasUnmigratedEligibleEntries) { break; } await caches.delete(key);" in migration_cleanup,
-      "Old cache is deleted only after all eligible entries are migrated")
-check("if (migrated >= MAX_MIGRATED_ENTRIES)" in sw, "Migration enforces its entry limit")
-check("return { migrated };" in sw, "Migration reports the number of copied entries")
+migration_block = re.search(
+    r"async function migrateOldCaches\(\) \{([\s\S]*?)\n\}",
+    sw
+)
+check(migration_block is not None, "Migration function body is missing.")
+if migration_block:
+    migration = migration_block.group(1)
+    check("let processed = 0;" in migration,
+          "Migration processing counter is missing.")
+    check("if (processed >= MAX_PROCESSED_ENTRIES)" in migration,
+          "Migration does not enforce its processing limit.")
+    check("processed++;" in migration,
+          "Migration does not count eligible entries.")
+    check("MAX_MIGRATED_ENTRIES" not in migration,
+          "Obsolete migration limit remains.")
+    guard = migration.find("if (processed >= MAX_PROCESSED_ENTRIES)")
+    increment = migration.find("processed++;")
+    lookup = migration.find("if (await current.match(request))")
+    check(guard >= 0 and guard < increment < lookup,
+          "Processing limit must be enforced before cache lookup and cleanup.")
+    check("return { migrated, complete: false };" in migration,
+          "Migration does not report incomplete work.")
+    check("return { migrated, complete: true };" in migration,
+          "Migration does not report successful completion.")
+    request_loop = migration.find("for (const request of requests)")
+    cache_delete = migration.find("await caches.delete(key)")
+    check(request_loop >= 0 and cache_delete > request_loop,
+          "Old cache deletion is not after the migration request loop.")
+    check("catch (error)" in migration and "complete: false" in migration,
+          "Migration storage failures are not handled as incomplete.")
 check('a.destination === "document"' in sw, "Migration prioritizes document requests")
 check('aUrl.pathname.endsWith("/")' in sw, "Migration prioritizes directory-style routes")
 pdf_lib_path = ROOT / "assets/vendor/pdf-lib/pdf-lib.min.js"

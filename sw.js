@@ -184,8 +184,7 @@ function isWithinScope(url) {
  */
 function isLegacyPdfLibRequest(request) {
   const url = new URL(request.url);
-  return url.origin === "https://cdnjs.cloudflare.com" &&
-    url.pathname === "/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js";
+  return url.href === "https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js";
 }
 
 function migrationTargetFor(request) {

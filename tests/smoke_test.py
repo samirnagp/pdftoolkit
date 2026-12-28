@@ -112,7 +112,7 @@ check(notices_file.is_file(), "pdf-lib provenance record is missing.")
 if pdf_lib.is_file():
     digest = hashlib.sha256(pdf_lib.read_bytes()).hexdigest()
     check(digest == "278627f3a5e3efa95e77ab565f10831d3cdb9cbb617ef8388d6ff4bf962d4887", "pdf-lib SHA-256 does not match the normalized upstream file.")
-    suffix = b"\\n//# sourceMappingURL=pdf-lib.min.js.map\\n"
+    suffix = b"\n//# sourceMappingURL=pdf-lib.min.js.map\n"
     upstream_bytes = pdf_lib.read_bytes() + suffix
     git_blob = hashlib.sha1(b"blob " + str(len(upstream_bytes)).encode() + b"\\0" + upstream_bytes).hexdigest()
     check(git_blob == "edb12c72cdaa11b608eb5967cf1531892b7f3b31",

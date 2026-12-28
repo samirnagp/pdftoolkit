@@ -74,12 +74,18 @@ async function main() {
 
   const doc = await PDFLib.PDFDocument.create();
   doc.setTitle("EasyPDF bundled library regression");
-  const page = doc.addPage([320, 480]);
+  const page = doc.addPage();
+  page.setSize(320, 480);
   page.drawText("EasyPDF local pdf-lib runtime test", {
     x: 24, y: 440, size: 14, color: PDFLib.rgb(0.1, 0.2, 0.3)
   });
 
-  const image = await doc.embedPng(makePng());
+  // Use a Uint8Array allocated in the same VM realm as the UMD library.
+  const pngBytes = vm.runInContext(
+    `Uint8Array.from(${JSON.stringify([...makePng()])})`,
+    sandbox
+  );
+  const image = await doc.embedPng(pngBytes);
   page.drawImage(image, { x: 24, y: 360, width: 24, height: 24 });
 
   const bytes = await doc.save();

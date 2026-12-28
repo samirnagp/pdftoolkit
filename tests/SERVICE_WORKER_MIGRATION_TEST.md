@@ -11,7 +11,7 @@ python3 tests/smoke_test.py
 node tests/service_worker_migration_test.js
 ~~~
 
-The Node test uses built-in modules only. It seeds a v15 cache with 605 fixtures and representative editor pages, scripts, styles, PDF.js files and standard fonts. It injects one-time Cache.put, Cache.delete and CacheStorage.delete failures. It verifies fixture body integrity, old-cache cleanup, API hostname mapping, offline navigation and versioned-to-unversioned cache fallback.
+The Node test uses built-in modules only. It seeds a v15 cache with 605 fixtures and representative editor pages, scripts, styles, PDF.js files and standard fonts. It injects one-time migration Cache.put, per-entry Cache.delete and CacheStorage.delete failures, plus runtime Cache.match and Cache.put failures. It verifies fixture body integrity, old-cache cleanup, API hostname mapping, that a successful network response survives Cache Storage read/write failures, offline navigation and versioned-to-unversioned cache fallback.
 
 ## Browser test using the previous v15 cache baseline
 
@@ -29,6 +29,6 @@ This browser test recreates the resource-key list from the previous main-branch 
 8. Confirm the preview did not issue requests to api.easypdf.co.in. Browser-only tools can be checked there; server-backed tools remain intentionally unavailable.
 9. Unregister the test worker and delete only the test caches on this disposable preview origin.
 
-Migration processes at most 200 eligible entries per batch and continues under the same worker version. Transient storage errors retry with backoff. If the bounded retry allowance is exhausted, old source caches remain; a later page load, controller change or online event asks the worker to retry.
+Migration processes at most 200 eligible entries per batch and continues under the same worker version until all eligible entries are migrated. Transient storage errors retry with backoff. If the bounded retry allowance is exhausted, old source caches remain; a later page load, controller change or online event asks the worker to retry. The Node harness validates this retry path with injected one-time failures; it is a deterministic regression test, not a substitute for the disposable-origin browser procedure above.
 
 Never run these tests against production or delete caches from a production browser profile.

@@ -199,45 +199,9 @@ function migrationTargetFor(request) {
     return request;
   }
 
-  // v15 cached this exact CDN file for Edit PDF and browser-side tools.
-  // Re-home it under the current same-origin, versioned asset URL.
-  if (isLegacyPdfLibRequest(request)) {
-    return new Request(LOCAL_PDFLIB_URL);
-  }
-  return null;
-}
-
-function isLegacyPdfLibScript(request) {
-  const url = new URL(request.url);
-  if (url.origin !== location.origin) return false;
-  return url.pathname === new URL("assets/editor.js", SCOPE_URL).pathname ||
-    url.pathname === new URL("assets/easypdf.js", SCOPE_URL).pathname;
-}
-
-async function rewriteLegacyPdfLibReference(request, response) {
-  if (!isLegacyPdfLibScript(request)) return response;
-
-  let source;
-  try {
-    source = await response.clone().text();
-  } catch (error) {
-    return response;
-  }
-  if (!source.includes(LEGACY_PDFLIB_URL)) return response;
-
-  // Old v15 scripts are kept for offline compatibility. Rewrite only this
-  // exact pinned dependency so they use the migrated same-origin bundle.
-  const headers = new Headers(response.headers);
-  headers.delete("content-length");
-  headers.delete("content-encoding");
-  headers.delete("etag");
-  headers.delete("last-modified");
-  const rewritten = source.split(LEGACY_PDFLIB_URL).join(LOCAL_PDFLIB_URL);
-  return new Response(rewritten, {
-    status: response.status,
-    statusText: response.statusText,
-    headers
-  });
+  // The v15 worker cached this exact pinned CDN dependency for browser PDF tools.
+  // Keep it under its original key so legacy script tags still resolve offline.
+  return isLegacyPdfLibRequest(request) ? request : null;
 }
 
 async function migrateOldCachesBatch() {
@@ -430,7 +394,14 @@ self.addEventListener("fetch", event => {
   // Never intercept uploads or other non-GET requests (including PDF API jobs).
   if (request.method !== "GET") return;
 
-  // Only intercept same-origin requests. External CDN assets are not cached.
+  // Support old v15-cached editor scripts that still request this exact CDN URL.
+  // The response is looked up under the original key, preserving opaque responses.
+  if (isLegacyPdfLibRequest(request)) {
+    event.respondWith(cacheFirst(request).catch(() => Response.error()));
+    return;
+  }
+
+  // Only intercept same-origin requests. Other external resources are untouched.
   if (url.origin !== location.origin) return;
 
   // HTML is network-first so visitors receive page updates; cached visits work offline.

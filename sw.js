@@ -1,6 +1,6 @@
 /* EasyPDF service worker: lightweight app shell, on-demand tool caching and offline support.
    Bump CACHE whenever an unversioned static asset or app-shell file changes. */
-const CACHE = "easypdf-v20";
+const CACHE = "easypdf-v21";
 const SHARE = "pdfkit-share";
 
 /*
@@ -26,6 +26,7 @@ const SHELL = [
   "./assets/site-enhancements.js?v=6",
   "./assets/logo.js?v=3",
   "./assets/logo.png",
+  "./assets/vendor/pdf-lib/pdf-lib.min.js?v=1.17.1",
   "./pwa.js"
 ];
 
@@ -91,7 +92,6 @@ async function navigationResponse(request) {
   }
 }
 
-
 async function cacheFirst(request) {
   let cache = null;
   try {
@@ -103,8 +103,22 @@ async function cacheFirst(request) {
     cache = null;
   }
 
-  const response = await fetch(request);
-  return cache ? await putIfCacheable(cache, request, response) : response;
+  try {
+    const response = await fetch(request);
+    return cache ? await putIfCacheable(cache, request, response) : response;
+  } catch (networkError) {
+    // Previous releases cached assets without their current version query strings.
+    // Reuse a migrated entry only when the network cannot supply the requested URL.
+    if (cache) {
+      try {
+        const legacy = await cache.match(request, { ignoreSearch: true });
+        if (legacy) return legacy;
+      } catch (cacheError) {
+        // Preserve the original network failure.
+      }
+    }
+    throw networkError;
+  }
 }
 
 function staleWhileRevalidate(request, event) {
@@ -164,19 +178,18 @@ function isWithinScope(url) {
 }
 
 /*
- * Do not migrate release-sensitive resources from an older cache.
- * They must be fetched from the current deployment.
+ * Keep previously cached same-origin pages and dependencies, including scripts,
+ * stylesheets, fonts and PDF.js. New config.js is supplied by the v21 shell;
+ * the old service-worker script must never be copied into the new cache.
  */
 function isMigrationExcluded(request) {
   const url = new URL(request.url);
   return url.origin !== location.origin ||
     !isWithinScope(url) ||
-    isFreshConfigOrServiceWorker(url) ||
-    isHeavyPdfEngineAsset(request) ||
-    /\.(?:css|js|mjs)$/i.test(url.pathname);
+    isFreshConfigOrServiceWorker(url);
 }
 
-async function migrateOldCaches() {
+async function migrateOldCachesBatch() {
   const MAX_PROCESSED_ENTRIES = 200;
   let migrated = 0;
   let processed = 0;
@@ -187,7 +200,7 @@ async function migrateOldCaches() {
     current = await caches.open(CACHE);
     keys = await caches.keys();
   } catch (error) {
-    return { migrated, complete: false };
+    return { migrated, complete: false, reason: "storage" };
   }
 
   for (const key of keys) {
@@ -199,74 +212,107 @@ async function migrateOldCaches() {
       previous = await caches.open(key);
       requests = await previous.keys();
     } catch (error) {
-      return { migrated, complete: false };
+      return { migrated, complete: false, reason: "storage" };
     }
 
     requests.sort((a, b) => {
       const aUrl = new URL(a.url);
       const bUrl = new URL(b.url);
-
-      const aIsPage =
-        a.mode === "navigate" ||
-        a.destination === "document" ||
-        aUrl.pathname.endsWith(".html") ||
-        aUrl.pathname.endsWith("/");
-
-      const bIsPage =
-        b.mode === "navigate" ||
-        b.destination === "document" ||
-        bUrl.pathname.endsWith(".html") ||
-        bUrl.pathname.endsWith("/");
-
+      const aIsPage = a.mode === "navigate" || a.destination === "document" ||
+        aUrl.pathname.endsWith(".html") || aUrl.pathname.endsWith("/");
+      const bIsPage = b.mode === "navigate" || b.destination === "document" ||
+        bUrl.pathname.endsWith(".html") || bUrl.pathname.endsWith("/");
       return Number(bIsPage) - Number(aIsPage);
     });
 
     for (const request of requests) {
       if (isMigrationExcluded(request)) continue;
       if (processed >= MAX_PROCESSED_ENTRIES) {
-        return { migrated, complete: false };
+        return { migrated, complete: false, reason: "limit" };
       }
       processed++;
 
       let response;
       try {
         if (await current.match(request)) {
-          // A previous activation copied this entry; remove its duplicate.
+          // A previous batch copied the destination; finish old-cache cleanup.
           await previous.delete(request);
           continue;
         }
         response = await previous.match(request);
       } catch (error) {
-        return { migrated, complete: false };
+        return { migrated, complete: false, reason: "storage" };
       }
-
       if (!response) continue;
 
       try {
         await current.put(request, response.clone());
       } catch (error) {
-        // The source entry remains available for a later activation.
-        return { migrated, complete: false };
+        // Preserve the source if writing the destination fails.
+        return { migrated, complete: false, reason: "storage" };
       }
 
       try {
         await previous.delete(request);
       } catch (error) {
-        // The copied entry is safe; retain the source if deletion fails.
-        return { migrated, complete: false };
+        // The destination is safe; preserve the source if cleanup fails.
+        return { migrated, complete: false, reason: "storage" };
       }
-
       migrated++;
     }
 
     try {
       await caches.delete(key);
     } catch (error) {
-      return { migrated, complete: false };
+      return { migrated, complete: false, reason: "storage" };
     }
   }
 
   return { migrated, complete: true };
+}
+
+const MAX_STORAGE_RETRIES = 3;
+const MIGRATION_RETRY_DELAY_MS = 100;
+
+async function migrateOldCaches() {
+  let migrated = 0;
+  let storageRetries = 0;
+
+  while (true) {
+    const result = await migrateOldCachesBatch();
+    migrated += result.migrated;
+
+    if (result.complete) return { migrated, complete: true };
+
+    if (result.reason === "limit") {
+      // Each batch is bounded; yield, then continue under this same worker version.
+      storageRetries = 0;
+      await new Promise(resolve => setTimeout(resolve, 0));
+      continue;
+    }
+
+    storageRetries++;
+    if (storageRetries > MAX_STORAGE_RETRIES) {
+      console.warn("EasyPDF cache migration paused after storage errors; old entries were preserved.");
+      return { migrated, complete: false, reason: "storage" };
+    }
+
+    // Copy-before-delete makes retry safe after partial Cache Storage operations.
+    await new Promise(resolve =>
+      setTimeout(resolve, MIGRATION_RETRY_DELAY_MS * storageRetries)
+    );
+  }
+}
+
+// Share one migration promise across activation and messages from open tabs.
+let cacheMigrationPromise = null;
+function runCacheMigration() {
+  if (!cacheMigrationPromise) {
+    cacheMigrationPromise = migrateOldCaches().finally(() => {
+      cacheMigrationPromise = null;
+    });
+  }
+  return cacheMigrationPromise;
 }
 
 self.addEventListener("install", event => {
@@ -283,13 +329,20 @@ self.addEventListener("install", event => {
 
 self.addEventListener("activate", event => {
   event.waitUntil(
-    migrateOldCaches()
+    runCacheMigration()
       .catch(error => {
         console.warn("EasyPDF cache migration failed; preserving old caches.", error);
         return { migrated: 0, complete: false };
       })
       .then(() => self.clients.claim())
   );
+});
+
+self.addEventListener("message", event => {
+  if (!event.data || event.data.type !== "EASYPDF_RETRY_CACHE_MIGRATION") return;
+  event.waitUntil(runCacheMigration().catch(error => {
+    console.warn("EasyPDF cache migration retry failed; old caches were preserved.", error);
+  }));
 });
 
 self.addEventListener("fetch", event => {

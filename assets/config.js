@@ -1,6 +1,16 @@
 // EasyPDF public frontend configuration.
 // This file is public. Never put private API secrets or admin credentials here.
-const API = "https://api.easypdf.co.in";
+// Production and staging hosts are explicitly mapped. Unknown hosts (including
+// Cloudflare Pages previews and local development) have no API target, preventing
+// preview file-processing requests from reaching the production backend.
+const HOST = window.location.hostname.toLowerCase();
+const IS_PRODUCTION_HOST = HOST === "easypdf.co.in" || HOST === "www.easypdf.co.in";
+const IS_STAGING_HOST = HOST === "easypdf-staging.easypdf.co.in";
+const API = IS_PRODUCTION_HOST
+  ? "https://api.easypdf.co.in"
+  : IS_STAGING_HOST
+    ? "https://api-staging.easypdf.co.in"
+    : "";
 const API_KEY = ""; // Leave blank unless the backend explicitly requires a public client key.
 const MAX_MB = 25; // Must match the backend upload limit.
 

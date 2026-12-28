@@ -15,6 +15,8 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -35,5 +37,16 @@ jobs:
       - name: Run service-worker migration and fault-injection tests
         run: node tests/service_worker_migration_test.js
 
+      - name: Run bundled pdf-lib PDF round-trip regression
+        run: node tests/pdf_lib_runtime_test.js
+
       - name: Check patch whitespace
-        run: git diff --check
+        shell: bash
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
+            git diff --check "${{ github.event.pull_request.base.sha }}...$GITHUB_SHA"
+          elif [[ "${{ github.event.before }}" =~ ^0+$ ]]; then
+            git diff --check HEAD^ HEAD
+          else
+            git diff --check "${{ github.event.before }}..$GITHUB_SHA"
+          fi

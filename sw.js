@@ -35,7 +35,6 @@ const HOME_URL = new URL("./", SCOPE_URL).href;
 const INDEX_URL = new URL("./index.html", SCOPE_URL).href;
 const OFFLINE_URL = new URL("./offline.html", SCOPE_URL).href;
 const LEGACY_PDFLIB_URL = "https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js";
-const LOCAL_PDFLIB_URL = new URL("./assets/vendor/pdf-lib/pdf-lib.min.js?v=1.17.1", SCOPE_URL).href;
 
 async function putIfCacheable(cache, request, response) {
   if (response && (response.ok || response.type === "opaque")) {
@@ -262,8 +261,7 @@ async function migrateOldCachesBatch() {
       if (!response) continue;
 
       try {
-        const compatibleResponse = await rewriteLegacyPdfLibReference(request, response);
-        await current.put(destinationRequest, compatibleResponse.clone());
+        await current.put(destinationRequest, response.clone());
       } catch (error) {
         // Preserve the source if writing the destination fails.
         return { migrated, complete: false, reason: "storage" };

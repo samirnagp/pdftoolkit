@@ -94,15 +94,17 @@ async function main() {
   assert.equal(reopened.getPages()[0].getHeight(), 480);
   assert.equal(reopened.getTitle(), "EasyPDF bundled library regression");
 
-  // Exercise the same copy/save/load path used by merge-style PDF operations.
-  const merged = await PDFLib.PDFDocument.create();
-  const copiedPages = await merged.copyPages(reopened, [0]);
-  merged.addPage(copiedPages[0]);
-  const mergedBytes = await merged.save();
-  const mergedReloaded = await PDFLib.PDFDocument.load(mergedBytes);
-  assert.equal(mergedReloaded.getPageCount(), 1, "copied PDF page must survive export and reload");
+  // Exercise the editor-style modify/export/reopen path on an existing PDF.
+  reopened.getPages()[0].drawText("Edited after reopening", {
+    x: 24, y: 320, size: 12, color: PDFLib.rgb(0.2, 0.1, 0.4)
+  });
+  const editedBytes = await reopened.save();
+  const editedAgain = await PDFLib.PDFDocument.load(editedBytes);
+  assert.equal(editedAgain.getPageCount(), 1, "edited PDF must survive a second export and reload");
+  assert.equal(editedAgain.getPages()[0].getWidth(), 320);
+  assert.equal(editedAgain.getPages()[0].getHeight(), 480);
 
-  console.log("PASS: local pdf-lib UMD runtime; PDF creation; text and PNG insertion; export; reopen; page copy; second export/reopen.");
+  console.log("PASS: local pdf-lib UMD runtime; PDF creation; text and PNG insertion; export; reopen; edit existing PDF; second export/reopen.");
 }
 
 main().catch(error => {

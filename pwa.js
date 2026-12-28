@@ -1,9 +1,19 @@
 /* EasyPDF PWA helper: service worker, install button, offline banner,
    tool shortcuts (#merge), opened files and shared files. */
 (function () {
+  function requestCacheMigration() {
+    var worker = navigator.serviceWorker && navigator.serviceWorker.controller;
+    if (worker) worker.postMessage({ type: "EASYPDF_RETRY_CACHE_MIGRATION" });
+  }
+
   if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.addEventListener("controllerchange", requestCacheMigration);
+    window.addEventListener("online", requestCacheMigration);
+
     window.addEventListener("load", function () {
       navigator.serviceWorker.register("/sw.js").then(function (reg) {
+        // Retry a previously interrupted migration when this page is controlled.
+        navigator.serviceWorker.ready.then(requestCacheMigration).catch(function () {});
         // Ask for periodic background refresh where the browser allows it
         if (reg.periodicSync) navigator.permissions.query({ name: "periodic-background-sync" })
           .then(function (p) { if (p.state === "granted") reg.periodicSync.register("refresh-shell", { minInterval: 86400000 }); })
@@ -57,17 +67,16 @@
       return c.keys().then(function (keys) {
         return Promise.all(keys.map(function (k) {
           return c.match(k).then(function (r) {
-            return r.blob().then(function (b) {
-              return new File([b], decodeURIComponent(r.headers.get("X-Name") || "file"), { type: b.type });
+            if (!r) return null;
+            return r.blob().then(function (blob) {
+              var name = decodeURIComponent(r.headers.get("X-Name") || "shared-file");
+              return new File([blob], name, { type: r.headers.get("Content-Type") || blob.type });
             });
           });
         }));
-      });
-    }).then(function (files) {
-      useFiles(files);
-      history.replaceState(null, "", location.pathname);
+      }).then(function (files) { useFiles(files.filter(Boolean)); });
     }).catch(function () {});
+    history.replaceState({}, "", location.pathname);
   }
-
   window.addEventListener("load", fromShare);
 })();

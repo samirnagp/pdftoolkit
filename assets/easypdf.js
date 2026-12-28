@@ -15,9 +15,9 @@
   const mmss = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
   const PDF = ['pdf'];
   const COARSE = !!(window.matchMedia && matchMedia('(pointer:coarse)').matches);   // phones and tablets: no drag and drop
-  const PDFLIB_URL = 'https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js';
+  const PDFLIB_URL = '/assets/vendor/pdf-lib/pdf-lib.min.js?v=1.17.1';
   let libPromise = null;
-  const loadPdfLib = () => window.PDFLib ? Promise.resolve() : (libPromise = libPromise || new Promise((res, rej) => { const s = document.createElement('script'); s.src = PDFLIB_URL; s.onload = res; s.onerror = () => { libPromise = null; rej(new Error('lib')); }; document.head.appendChild(s); }));
+  const loadPdfLib = () => window.PDFLib ? Promise.resolve() : (libPromise = libPromise || new Promise((res, rej) => { const s = document.createElement('script'); s.src = PDFLIB_URL; s.onload = () => window.PDFLib ? res() : (libPromise = null, rej(new Error('pdf-lib did not initialize'))); s.onerror = () => { libPromise = null; rej(new Error('lib')); }; document.head.appendChild(s); }));
 
   /* ---------- what each tool needs ---------- */
   const S = (id, name, label, choices, def) => ({ id, name, label, type: 'select', choices, def });

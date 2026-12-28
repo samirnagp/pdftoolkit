@@ -245,6 +245,6 @@ async function main() {
   assert.equal(faults.runtimePut, 0, "runtime Cache.put failure was not injected");
   assert.equal(faults.cacheRead, 0, "Cache.match read failure was not injected");
 
-  console.log("PASS: v15 -> v21 migration; 605 fixtures; legacy CDN pdf-lib cache compatibility; unrelated CDN exclusion; three 200-entry batches; migration retries; runtime cache read/write failures; offline fallbacks; preview API isolation.");
+  console.log("PASS: v15 -> v21 migration; 605 fixtures; legacy CDN pdf-lib cache compatibility; unrelated CDN exclusion; four 200-entry batches; migration retries; runtime cache read/write failures; offline fallbacks; preview API isolation.");
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });

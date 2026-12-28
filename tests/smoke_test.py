@@ -96,7 +96,7 @@ check("let cacheMigrationPromise = null" in sw, "Migration runs are not serializ
 check('event.data.type !== "EASYPDF_RETRY_CACHE_MIGRATION"' in sw and
       'postMessage({ type: "EASYPDF_RETRY_CACHE_MIGRATION" })' in pwa,
       "Page lifecycle events cannot retry interrupted migration.")
-check("await current.put(request, response.clone());" in sw,
+check("await current.put(destinationRequest, response.clone());" in sw,
       "Migration must clone responses before writing.")
 check("await previous.delete(request);" in sw,
       "Migration must clean old entries only after destination handling.")
@@ -112,9 +112,9 @@ check(notices_file.is_file(), "pdf-lib provenance record is missing.")
 if pdf_lib.is_file():
     digest = hashlib.sha256(pdf_lib.read_bytes()).hexdigest()
     check(digest == "278627f3a5e3efa95e77ab565f10831d3cdb9cbb617ef8388d6ff4bf962d4887", "pdf-lib SHA-256 does not match the normalized upstream file.")
-    suffix = b"\n//# sourceMappingURL=pdf-lib.min.js.map\n"
+    suffix = bytes([10]) + b"//# sourceMappingURL=pdf-lib.min.js.map" + bytes([10])
     upstream_bytes = pdf_lib.read_bytes() + suffix
-    git_blob = hashlib.sha1(b"blob " + str(len(upstream_bytes)).encode() + b"\\0" + upstream_bytes).hexdigest()
+    git_blob = hashlib.sha1(b"blob " + str(len(upstream_bytes)).encode() + bytes([0]) + upstream_bytes).hexdigest()
     check(git_blob == "edb12c72cdaa11b608eb5967cf1531892b7f3b31",
           "Reconstructed upstream cdnjs Git blob does not match its independent object ID.")
     check("sourceMappingURL=pdf-lib.min.js.map" not in

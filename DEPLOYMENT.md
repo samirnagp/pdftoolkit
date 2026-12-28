@@ -79,7 +79,7 @@ Other DNS records, including email authentication records, must be preserved. Do
 
 - Cloudflare SSL/TLS mode: Full (strict).
 - Traefik manages the origin certificate using the existing Let's Encrypt resolver.
-- HSTS is emitted by the origin security-header configuration. Keep a single effective HSTS policy.
+- HSTS is emitted at the Cloudflare edge for public requests. The origin `security-headers.conf` supplies the other frontend security headers and intentionally does not add a second HSTS policy. Verify the active Cloudflare edge policy before changing it.
 
 ### Traefik dynamic routes
 

@@ -53,7 +53,7 @@ for asset in (
     "./", "./index.html", "./offline.html", "./manifest.webmanifest",
     "./assets/homepage.css?v=3", "./assets/site.js", "./assets/config.js?v=6",
     "./assets/consent.js?v=2", "./assets/site-enhancements.js?v=6",
-    "./assets/logo.png", "./assets/vendor/pdf-lib/pdf-lib.min.js?v=1.17.1", "./pwa.js"
+    "./assets/logo.png", "./pwa.js"
 ):
     check(asset in shell, f"Core offline shell is missing {asset}.")
 for asset in ("vendor/pdfjs", "pdf.min.js", "pdf.worker.min.js", "standard_fonts",
@@ -79,15 +79,13 @@ check('url.pathname.endsWith("/share-target")' in sw, "PWA Share Target handling
 check("function isWithinScope(url)" in sw, "Migration scope helper is missing.")
 check("url.pathname.startsWith(scopePath)" in sw and "url.pathname === scope.pathname" in sw,
       "Migration scope matching is not path-boundary safe.")
-exclusion = re.search(r"function isMigrationExcluded\(request\) \{([\s\S]*?)\n\}", sw)
-check(exclusion is not None, "Migration exclusion helper is missing.")
-if exclusion:
-    check("isFreshConfigOrServiceWorker(url)" in exclusion.group(1),
-          "Old config and worker scripts must not be migrated.")
-    check(r"/\.(?:css|js|mjs)$/i.test(url.pathname)" not in exclusion.group(1),
-          "Migration must retain CSS and JavaScript dependencies.")
-    check("isHeavyPdfEngineAsset(request)" not in exclusion.group(1),
-          "Migration must retain PDF.js dependencies.")
+check("function migrationTargetFor(request)" in sw, "Migration target helper is missing.")
+check("function isLegacyPdfLibRequest(request)" in sw, "Legacy CDN allowlist helper is missing.")
+check("return isLegacyPdfLibRequest(request) ? request : null" in sw,
+      "Only the exact legacy pdf-lib CDN request may migrate cross-origin.")
+check("if (isLegacyPdfLibRequest(request))" in sw and "event.respondWith(cacheFirst(request)" in sw,
+      "Legacy CDN script requests must be served from migrated cache entries.")
+check("url.origin === location.origin" in sw, "Other cross-origin requests must remain outside the worker.")
 
 check("const MAX_PROCESSED_ENTRIES = 200" in sw, "Migration batch size is not bounded.")
 check("async function migrateOldCachesBatch()" in sw, "Migration batch function is missing.")
@@ -113,21 +111,30 @@ check(licence.is_file(), "pdf-lib MIT licence is missing.")
 check(notices_file.is_file(), "pdf-lib provenance record is missing.")
 if pdf_lib.is_file():
     digest = hashlib.sha256(pdf_lib.read_bytes()).hexdigest()
-    check(digest == "278627f3a5e3efa95e77ab565f10831d3cdb9cbb617ef8388d6ff4bf962d4887", "pdf-lib SHA-256 does not match provenance.")
+    check(digest == "278627f3a5e3efa95e77ab565f10831d3cdb9cbb617ef8388d6ff4bf962d4887", "pdf-lib SHA-256 does not match the normalized upstream file.")
+    suffix = b"\\n//# sourceMappingURL=pdf-lib.min.js.map\\n"
+    upstream_bytes = pdf_lib.read_bytes() + suffix
+    git_blob = hashlib.sha1(b"blob " + str(len(upstream_bytes)).encode() + b"\\0" + upstream_bytes).hexdigest()
+    check(git_blob == "edb12c72cdaa11b608eb5967cf1531892b7f3b31",
+          "Reconstructed upstream cdnjs Git blob does not match its independent object ID.")
     check("sourceMappingURL=pdf-lib.min.js.map" not in
           pdf_lib.read_text(encoding="utf-8", errors="replace"),
           "pdf-lib references an unavailable source map.")
 if notices_file.is_file():
     notice = notices_file.read_text(encoding="utf-8")
-    check("pdf-lib/tree/v1.17.1" in notice and "278627f3a5e3efa95e77ab565f10831d3cdb9cbb617ef8388d6ff4bf962d4887" in notice,
+    check("pdf-lib/tree/v1.17.1" in notice and "278627f3a5e3efa95e77ab565f10831d3cdb9cbb617ef8388d6ff4bf962d4887" in notice and "edb12c72cdaa11b608eb5967cf1531892b7f3b31" in notice,
           "pdf-lib provenance must include the exact tag and checksum.")
 
 pdf_url = "const PDFLIB_URL = '/assets/vendor/pdf-lib/pdf-lib.min.js?v=1.17.1';"
 check(pdf_url in editor and pdf_url in engine, "Editor/tools must use local pdf-lib.")
-check("cdnjs.cloudflare.com/ajax/libs/pdf-lib" not in editor + engine + sw,
-      "Old external pdf-lib CDN reference remains.")
-check("./assets/vendor/pdf-lib/pdf-lib.min.js?v=1.17.1" in shell,
-      "Local pdf-lib is not pre-cached for offline use.")
+check("cdnjs.cloudflare.com/ajax/libs/pdf-lib" not in editor + engine,
+      "Current editor/tools must not depend on the external pdf-lib CDN.")
+check("https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js" in sw,
+      "The exact legacy CDN dependency must remain allowlisted for cache migration.")
+check("./assets/vendor/pdf-lib/pdf-lib.min.js?v=1.17.1" not in shell,
+      "The 525 KB pdf-lib bundle must not be downloaded during initial install.")
+check("const PDFLIB_URL = '/assets/vendor/pdf-lib/pdf-lib.min.js?v=1.17.1';" in editor + engine,
+      "Current PDF workflows must lazy-load the local pinned pdf-lib bundle.")
 
 for required in ("google87958db414d318c8.html", "robots.txt", "manifest.webmanifest"):
     check((ROOT / required).exists(), f"Required site file is missing: {required}")

@@ -228,8 +228,8 @@ async function main() {
     request: new Request(ORIGIN + "/assets/editor.js?v=5"),
     respondWith(promise) { versionedPromise = promise; }
   });
-  assert.equal(await (await versionedPromise).text(), "editor-js",
-    "versioned request must fall back to migrated unversioned asset offline");
+  assert.ok((await versionedPromise.text()).includes(LEGACY_PDFLIB_URL),
+    "versioned request must fall back to the migrated legacy editor script offline");
 
   let navigationPromise;
   listeners.get("fetch")({

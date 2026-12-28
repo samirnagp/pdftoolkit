@@ -186,6 +186,7 @@ cd "$RELEASE_WORKTREE"
 git status --short --branch
 git rev-parse HEAD
 python3 tests/smoke_test.py
+node tests/service_worker_migration_test.js
 ~~~
 
 Run the documented browser regression suite on a dedicated preview origin. Never run destructive browser-cache checks on production.

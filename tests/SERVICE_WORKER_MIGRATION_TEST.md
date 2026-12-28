@@ -1,67 +1,34 @@
-# Service-worker migration boundary and integrity test
+# Service-worker v15 -> v21 migration and offline regression tests
 
-Purpose: verify the 200 eligible-entry processing limit (copies and duplicate removals), retry, cache cleanup and fixture integrity.
+Purpose: validate migration from the previous main-branch v15 cache, previously cached tool dependencies, more than one 200-entry batch, retries after one-time Cache Storage failures, and offline use of visited tools.
 
-WARNING: use only a disposable preview and dedicated browser origin. Never use production.
+## Automated tests
 
-## 1. Prepare the test origin
-Open /offline.html in the isolated preview and use the browser console.
+Run from the repository root:
 
-## 2. Reset and seed the test origin
-Use a dedicated browser profile. Unregister existing workers and delete only these test caches:
-```js
-(async()=>{const rs=await navigator.serviceWorker.getRegistrations();const u=await Promise.all(rs.map(r=>r.unregister()));const names=await caches.keys();const d=[];for(const n of ["easypdf-v19","easypdf-v20","easypdf-v21"])if(names.includes(n)&&await caches.delete(n))d.push(n);console.log({unregistered:u,deleted:d,registrations:await navigator.serviceWorker.getRegistrations(),caches:await caches.keys()});})();
-```
-Confirm no registrations or caches remain. Then seed v19 before registering v20:
-```js
-(async()=>{if((await navigator.serviceWorker.getRegistrations()).length)throw Error("Worker still registered");const c=await caches.open("easypdf-v19");for(let i=0;i<201;i++){const u=new URL("__migration-fixture__/"+String(i).padStart(3,"0"),location.origin);await c.put(new Request(u),new Response("fixture-"+i));}console.log("Seeded:",(await c.keys()).length);})();
-```
-Expected: 201 seeded entries.
+~~~bash
+python3 tests/smoke_test.py
+node tests/service_worker_migration_test.js
+~~~
 
-## 3. Activate v20 and check the migration limit
-Register /sw.js in the browser console and wait for activation:
-```js
-(async()=>{const r=await navigator.serviceWorker.register("/sw.js");await navigator.serviceWorker.ready;console.log(r.active?.scriptURL,r.active?.state);})();
-```
-Expected: 200 fixtures in v20, 1 in v19, and the v19 cache remains.
-```js
-(async()=>{const ns=await caches.keys(),p=location.origin+"/__migration-fixture__/";const count=async n=>{if(!ns.includes(n))return 0;return(await(await caches.open(n)).keys()).filter(r=>r.url.startsWith(p)).length;};console.table({v20:await count("easypdf-v20"),v19:await count("easypdf-v19"),v19Exists:ns.includes("easypdf-v19")});})();
-```
+The Node test uses built-in modules only. It seeds a v15 cache with 605 fixtures and representative editor pages, scripts, styles, PDF.js files and standard fonts. It injects one-time Cache.put, Cache.delete and CacheStorage.delete failures. It verifies fixture body integrity, old-cache cleanup, API hostname mapping, offline navigation and versioned-to-unversioned cache fallback.
 
-## 4. Activate v21 and verify retry
-On the VPS, set TEST_CONTAINER to the disposable preview container name:
-```bash
-: "${TEST_CONTAINER:?Set disposable preview container name}"
-docker exec "$TEST_CONTAINER" sh -lc 'set -eu; cp /usr/share/nginx/html/sw.js /tmp/sw-v20-test-backup.js; sed -i "s/const CACHE = \"easypdf-v20\";/const CACHE = \"easypdf-v21\"/" /usr/share/nginx/html/sw.js; grep -n "const CACHE" /usr/share/nginx/html/sw.js'
-```
-In the browser console, update the registered worker and wait for v21 activation:
-```js
-(async()=>{const r=await navigator.serviceWorker.getRegistration();if(!r)throw Error("No worker");const previous=r.active;await r.update();for(let i=0;i<60;i++){if(r.active&&r.active!==previous&&r.active.state==="activated")break;await new Promise(x=>setTimeout(x,250));}if(!r.active||r.active===previous||r.active.state!=="activated")throw Error("New worker did not activate");console.log("New worker:",r.active.scriptURL,r.active.state,await caches.keys());})();
-```
-Expected: v19 is removed. The fixture distribution across v20 and v21 is not necessarily 200/1 because the 200-operation budget also counts other eligible entries and duplicate removals. The pass condition is that all 201 fixtures remain exactly once, with their original bodies. Section 5 verifies this.
+## Browser test using the previous v15 cache baseline
 
-Count each cache separately:
+Use a disposable Cloudflare Pages branch preview and a dedicated browser profile. Never use production. Unknown pages.dev hosts receive an empty API base; server-backed jobs must remain disabled.
 
-```js
-(async()=>{const ns=await caches.keys(),p=location.origin+"/__migration-fixture__/",count=async n=>{if(!ns.includes(n))return 0;return(await(await caches.open(n)).keys()).filter(r=>r.url.startsWith(p)).length;};console.table({v21:await count("easypdf-v21"),v20:await count("easypdf-v20"),v19Exists:ns.includes("easypdf-v19")});})();
-```
+This browser test recreates the resource-key list from the previous main-branch v15 worker. Resource bodies are fetched from the disposable branch preview and placed into a synthetic v15 cache; it does not access or modify a production browser cache.
 
-## 5. Verify every fixture and response body
-Expected: 201 entries found exactly once, with their original response bodies.
-```js
-(async()=>{const ns=await caches.keys(),cs=["easypdf-v21","easypdf-v20"].filter(n=>ns.includes(n)),p=location.origin+"/__migration-fixture__/",missing=[],duplicates=[],wrong=[];let found=0;for(let i=0;i<201;i++){const u=p+String(i).padStart(3,"0"),hits=[];for(const n of cs){const r=await(await caches.open(n)).match(u);if(r)hits.push(await r.text());}if(!hits.length)missing.push(i);if(hits.length>1)duplicates.push(i);if(hits.length===1){found++;if(hits[0]!=="fixture-"+i)wrong.push(i);}}console.table({expected:201,found,missing:missing.length,duplicates:duplicates.length,incorrectBodies:wrong.length,v19Removed:!ns.includes("easypdf-v19")});})();
-```
-Pass: found=201; missing=0; duplicates=0; incorrectBodies=0; v19Removed=true.
+1. Open the branch preview and confirm /assets/config.js sets API to an empty string for its pages.dev hostname.
+2. In DevTools Console, unregister any worker on this dedicated test origin and delete only easypdf-v* and pdfkit-share caches.
+3. Recreate the previous v15 shell key list (homepage, visited tool page URLs, shared CSS/JS assets, PDF.js bundle/worker/fonts, icons and PWA assets) by fetching those same-origin URLs with cache:"reload" and storing successful responses in easypdf-v15.
+4. Add 605 fixture URLs under /__migration-fixture__/ with body fixture-N.
+5. Register /sw.js and wait for navigator.serviceWorker.ready.
+6. Confirm easypdf-v15 is removed, all fixtures exist exactly once in easypdf-v21 and the old editor page, scripts, styles, PDF.js worker and standard-font resources are present.
+7. Set DevTools Network to Offline. Reload /edit-pdf/ and /merge-pdf/. Confirm their pages and dependencies load; test Edit PDF with a small PDF. Restore online mode afterwards.
+8. Confirm the preview did not issue requests to api.easypdf.co.in. Browser-only tools can be checked there; server-backed tools remain intentionally unavailable.
+9. Unregister the test worker and delete only the test caches on this disposable preview origin.
 
-## 6. Clean up the test environment
-In the same browser origin, unregister the test worker and delete only the three test caches:
-```js
-(async()=>{const rs=await navigator.serviceWorker.getRegistrations();const u=await Promise.all(rs.map(r=>r.unregister()));const ns=await caches.keys(),d=[];for(const n of ["easypdf-v19","easypdf-v20","easypdf-v21"])if(ns.includes(n)&&await caches.delete(n))d.push(n);console.log({unregistered:u,deleted:d,remainingRegistrations:await navigator.serviceWorker.getRegistrations(),remainingCaches:await caches.keys()});})();
-```
-On the VPS, restore the worker inside the disposable preview container:
-```bash
-: "${TEST_CONTAINER:?Set the disposable preview container name}"
-docker exec "$TEST_CONTAINER" sh -lc 'set -eu; cp /tmp/sw-v20-test-backup.js /usr/share/nginx/html/sw.js; grep -n "const CACHE" /usr/share/nginx/html/sw.js'
-```
-Expected: easypdf-v20. Record both migration-stage counts, the fixture integrity result, and browser console errors.
-Never run against production. No Git worktree or image changes are required by this test.
+Migration processes at most 200 eligible entries per batch and continues under the same worker version. Transient storage errors retry with backoff. If the bounded retry allowance is exhausted, old source caches remain; a later page load, controller change or online event asks the worker to retry.
+
+Never run these tests against production or delete caches from a production browser profile.

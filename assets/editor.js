@@ -31,7 +31,7 @@
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const num = n => Math.round(n * 100) / 100;
   const fmt = n => n < 1048576 ? Math.max(1, Math.round(n / 1024)) + ' KB' : (n / 1048576).toFixed(1) + ' MB';
-  const loadLib = () => window.PDFLib ? Promise.resolve() : new Promise((res, rej) => { const s = document.createElement('script'); s.src = PDFLIB_URL; s.onload = res; s.onerror = () => rej(new Error('lib')); document.head.appendChild(s); });
+  const loadLib = () => window.PDFLib ? Promise.resolve() : new Promise((res, rej) => { const s = document.createElement('script'); s.src = PDFLIB_URL; s.onload = () => window.PDFLib ? res() : rej(new Error('pdf-lib did not initialize.')); s.onerror = () => rej(new Error('lib')); document.head.appendChild(s); });
   const help = t => { $('edhelp').textContent = t || HELP[tool]; };
   const err = html => { const e = $('ederr'); e.hidden = !html; e.innerHTML = html || ''; };
   const busyOn = t => { $('edbusyt').textContent = t; $('edbusy').hidden = false; };

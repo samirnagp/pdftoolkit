@@ -228,7 +228,7 @@ async function main() {
     request: new Request(ORIGIN + "/assets/editor.js?v=5"),
     respondWith(promise) { versionedPromise = promise; }
   });
-  assert.ok((await versionedPromise.text()).includes(LEGACY_PDFLIB_URL),
+  assert.ok((await (await versionedPromise).text()).includes(LEGACY_PDFLIB_URL),
     "versioned request must fall back to the migrated legacy editor script offline");
 
   let navigationPromise;

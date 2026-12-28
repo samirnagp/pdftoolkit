@@ -8,6 +8,7 @@ const path = require("node:path");
 const vm = require("node:vm");
 
 const ORIGIN = "https://migration.test";
+const LEGACY_PDFLIB_URL = "https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js";
 const root = path.join(__dirname, "..");
 const workerSource = fs.readFileSync(path.join(root, "sw.js"), "utf8");
 const configSource = fs.readFileSync(path.join(root, "assets/config.js"), "utf8");
@@ -135,6 +136,12 @@ async function main() {
     await legacy.put(new Request(ORIGIN + url), new Response(body));
   }
   await legacy.put(new Request(ORIGIN + "/assets/config.js"), new Response("old-config-v15"));
+  // The v15 fetch handler cached this exact cross-origin script dependency.
+  await legacy.put(new Request(LEGACY_PDFLIB_URL),
+    new Response("legacy-pdf-lib-v1.17.1", { headers: { "Content-Type": "application/javascript" } }));
+  // Other CDN resources are intentionally outside the migration allowlist.
+  await legacy.put(new Request("https://cdnjs.cloudflare.com/ajax/libs/other-lib/1.0.0/other.js"),
+    new Response("unrelated-cdn-asset"));
 
   let activationPromise;
   listeners.get("activate")({ waitUntil(promise) { activationPromise = promise; } });
@@ -163,6 +170,34 @@ async function main() {
     "new-config-v21", "current config must survive; v15 config must not be copied");
   assert.equal(await (await migrated.match(ORIGIN + "/assets/vendor/pdf-lib/pdf-lib.min.js?v=1.17.1")).text(),
     "local-pdf-lib-v1.17.1");
+  const legacyEditor = await migrated.match(ORIGIN + "/assets/editor.js");
+  assert.ok(legacyEditor, "legacy editor script must be migrated");
+  assert.ok((await legacyEditor.text()).includes(LEGACY_PDFLIB_URL),
+    "legacy editor must retain its original CDN dependency URL");
+  const legacyPdfLib = await migrated.match(LEGACY_PDFLIB_URL);
+  assert.ok(legacyPdfLib, "the exact legacy CDN pdf-lib entry must be migrated");
+  assert.equal(await legacyPdfLib.text(), "legacy-pdf-lib-v1.17.1",
+    "legacy CDN bytes must be preserved without same-origin rewriting");
+  assert.equal(await migrated.match("https://cdnjs.cloudflare.com/ajax/libs/other-lib/1.0.0/other.js"),
+    undefined, "unrelated cross-origin resources must not be migrated");
+
+  // Offline legacy scripts request the same CDN URL they used before the upgrade.
+  fetchImpl = async () => { throw new Error("network offline"); };
+  let legacyCdnPromise;
+  listeners.get("fetch")({
+    request: new Request(LEGACY_PDFLIB_URL),
+    respondWith(promise) { legacyCdnPromise = promise; }
+  });
+  assert.equal(await (await legacyCdnPromise).text(), "legacy-pdf-lib-v1.17.1",
+    "legacy CDN URL must resolve from migrated cache while offline");
+
+  // Unrelated cross-origin CDN URLs are not intercepted by the new worker.
+  let unrelatedCdnIntercepted = false;
+  listeners.get("fetch")({
+    request: new Request("https://cdnjs.cloudflare.com/ajax/libs/other-lib/1.0.0/other.js"),
+    respondWith() { unrelatedCdnIntercepted = true; }
+  });
+  assert.equal(unrelatedCdnIntercepted, false, "unrelated external requests must remain untouched");
 
   // A failed cache lookup must fall through to the network rather than fail the request.
   fetchImpl = async () => new Response("network-after-cache-read-failure");
@@ -210,6 +245,6 @@ async function main() {
   assert.equal(faults.runtimePut, 0, "runtime Cache.put failure was not injected");
   assert.equal(faults.cacheRead, 0, "Cache.match read failure was not injected");
 
-  console.log("PASS: v15 -> v21 migration; 605 fixtures; old tool dependencies; three 200-entry batches; migration retries; runtime cache read/write failures; offline fallbacks; preview API isolation.");
+  console.log("PASS: v15 -> v21 migration; 605 fixtures; legacy CDN pdf-lib cache compatibility; unrelated CDN exclusion; three 200-entry batches; migration retries; runtime cache read/write failures; offline fallbacks; preview API isolation.");
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });

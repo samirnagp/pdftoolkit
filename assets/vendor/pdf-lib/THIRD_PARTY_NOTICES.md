@@ -9,7 +9,7 @@
 - Browser distribution previously loaded by EasyPDF: https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js
 - Local file: assets/vendor/pdf-lib/pdf-lib.min.js
 - Package licence: MIT; the full licence text is in LICENSE.md.
-- SHA-256 of the committed local distribution: 1c8fc0909cbce4ac94cfecd3052ce433e166826fae9a62b66fb6781ef0c91782
+- SHA-256 of the committed local distribution: 278627f3a5e3efa95e77ab565f10831d3cdb9cbb617ef8388d6ff4bf962d4887
 
 The bundled browser distribution is retained at the same package version previously loaded from cdnjs. The trailing sourceMappingURL comment was removed because the referenced source map is not included in this repository. The distribution bundles its runtime dependencies; see the upstream package metadata and tagged release for dependency information.
 

@@ -125,7 +125,7 @@ async function main() {
   }
   const assets = [
     ["/edit-pdf/", "editor-page"], ["/merge-pdf/", "merge-page"],
-    ["/assets/editor.js", "editor-js"], ["/assets/easypdf.js", "tools-js"],
+    ["/assets/editor.js", "// legacy editor: " + LEGACY_PDFLIB_URL], ["/assets/easypdf.js", "tools-js"],
     ["/assets/easypdf.css", "tools-css"], ["/assets/tool-content.css", "tool-css"],
     ["/assets/vendor/pdfjs/pdf.min.js", "pdfjs"],
     ["/assets/vendor/pdfjs/pdf.worker.min.js", "pdfjs-worker"],

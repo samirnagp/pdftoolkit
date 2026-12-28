@@ -26,7 +26,6 @@ const SHELL = [
   "./assets/site-enhancements.js?v=6",
   "./assets/logo.js?v=3",
   "./assets/logo.png",
-  "./assets/vendor/pdf-lib/pdf-lib.min.js?v=1.17.1",
   "./pwa.js"
 ];
 
@@ -35,6 +34,8 @@ const SCOPE_URL = self.registration.scope;
 const HOME_URL = new URL("./", SCOPE_URL).href;
 const INDEX_URL = new URL("./index.html", SCOPE_URL).href;
 const OFFLINE_URL = new URL("./offline.html", SCOPE_URL).href;
+const LEGACY_PDFLIB_URL = "https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js";
+const LOCAL_PDFLIB_URL = new URL("./assets/vendor/pdf-lib/pdf-lib.min.js?v=1.17.1", SCOPE_URL).href;
 
 async function putIfCacheable(cache, request, response) {
   if (response && (response.ok || response.type === "opaque")) {
@@ -182,11 +183,61 @@ function isWithinScope(url) {
  * stylesheets, fonts and PDF.js. New config.js is supplied by the v21 shell;
  * the old service-worker script must never be copied into the new cache.
  */
-function isMigrationExcluded(request) {
+function isLegacyPdfLibRequest(request) {
   const url = new URL(request.url);
-  return url.origin !== location.origin ||
-    !isWithinScope(url) ||
-    isFreshConfigOrServiceWorker(url);
+  return url.origin === "https://cdnjs.cloudflare.com" &&
+    url.pathname === "/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js";
+}
+
+function migrationTargetFor(request) {
+  const url = new URL(request.url);
+  if (
+    url.origin === location.origin &&
+    isWithinScope(url) &&
+    !isFreshConfigOrServiceWorker(url)
+  ) {
+    return request;
+  }
+
+  // v15 cached this exact CDN file for Edit PDF and browser-side tools.
+  // Re-home it under the current same-origin, versioned asset URL.
+  if (isLegacyPdfLibRequest(request)) {
+    return new Request(LOCAL_PDFLIB_URL);
+  }
+  return null;
+}
+
+function isLegacyPdfLibScript(request) {
+  const url = new URL(request.url);
+  if (url.origin !== location.origin) return false;
+  return url.pathname === new URL("assets/editor.js", SCOPE_URL).pathname ||
+    url.pathname === new URL("assets/easypdf.js", SCOPE_URL).pathname;
+}
+
+async function rewriteLegacyPdfLibReference(request, response) {
+  if (!isLegacyPdfLibScript(request)) return response;
+
+  let source;
+  try {
+    source = await response.clone().text();
+  } catch (error) {
+    return response;
+  }
+  if (!source.includes(LEGACY_PDFLIB_URL)) return response;
+
+  // Old v15 scripts are kept for offline compatibility. Rewrite only this
+  // exact pinned dependency so they use the migrated same-origin bundle.
+  const headers = new Headers(response.headers);
+  headers.delete("content-length");
+  headers.delete("content-encoding");
+  headers.delete("etag");
+  headers.delete("last-modified");
+  const rewritten = source.split(LEGACY_PDFLIB_URL).join(LOCAL_PDFLIB_URL);
+  return new Response(rewritten, {
+    status: response.status,
+    statusText: response.statusText,
+    headers
+  });
 }
 
 async function migrateOldCachesBatch() {
@@ -226,7 +277,8 @@ async function migrateOldCachesBatch() {
     });
 
     for (const request of requests) {
-      if (isMigrationExcluded(request)) continue;
+      const destinationRequest = migrationTargetFor(request);
+      if (!destinationRequest) continue;
       if (processed >= MAX_PROCESSED_ENTRIES) {
         return { migrated, complete: false, reason: "limit" };
       }
@@ -234,7 +286,7 @@ async function migrateOldCachesBatch() {
 
       let response;
       try {
-        if (await current.match(request)) {
+        if (await current.match(destinationRequest)) {
           // A previous batch copied the destination; finish old-cache cleanup.
           await previous.delete(request);
           continue;
@@ -246,7 +298,8 @@ async function migrateOldCachesBatch() {
       if (!response) continue;
 
       try {
-        await current.put(request, response.clone());
+        const compatibleResponse = await rewriteLegacyPdfLibReference(request, response);
+        await current.put(destinationRequest, compatibleResponse.clone());
       } catch (error) {
         // Preserve the source if writing the destination fails.
         return { migrated, complete: false, reason: "storage" };

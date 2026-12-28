@@ -113,13 +113,13 @@ check(licence.is_file(), "pdf-lib MIT licence is missing.")
 check(notices_file.is_file(), "pdf-lib provenance record is missing.")
 if pdf_lib.is_file():
     digest = hashlib.sha256(pdf_lib.read_bytes()).hexdigest()
-    check(digest == "1c8fc0909cbce4ac94cfecd3052ce433e166826fae9a62b66fb6781ef0c91782", "pdf-lib SHA-256 does not match provenance.")
+    check(digest == "278627f3a5e3efa95e77ab565f10831d3cdb9cbb617ef8388d6ff4bf962d4887", "pdf-lib SHA-256 does not match provenance.")
     check("sourceMappingURL=pdf-lib.min.js.map" not in
           pdf_lib.read_text(encoding="utf-8", errors="replace"),
           "pdf-lib references an unavailable source map.")
 if notices_file.is_file():
     notice = notices_file.read_text(encoding="utf-8")
-    check("pdf-lib/tree/v1.17.1" in notice and "1c8fc0909cbce4ac94cfecd3052ce433e166826fae9a62b66fb6781ef0c91782" in notice,
+    check("pdf-lib/tree/v1.17.1" in notice and "278627f3a5e3efa95e77ab565f10831d3cdb9cbb617ef8388d6ff4bf962d4887" in notice,
           "pdf-lib provenance must include the exact tag and checksum.")
 
 pdf_url = "const PDFLIB_URL = '/assets/vendor/pdf-lib/pdf-lib.min.js?v=1.17.1';"

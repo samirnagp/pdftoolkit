@@ -35,7 +35,7 @@
 <div class="dz" id="drop" tabindex="0" role="button" aria-label="Drop files here, or press Enter to choose files">
 <span class="up"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4 M7 9l5-5 5 5 M4 20h16"/></svg></span><p class="t" id="dzt">Drop your file here</p><p class="or" aria-hidden="true">or</p><button class="btn lg" id="pick" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4 M7 9l5-5 5 5 M4 20h16"/></svg><span>Choose file</span></button><p class="s" id="dzh"></p>
 </div>
-<span class="badge">🔒 Secure server. Your file is deleted right after conversion.</span>
+<span class="badge">🔒 Secure server. Files are processed temporarily; cleanup is scheduled.</span>
 <input type="file" id="inp" hidden>
 <div class="actions" id="camrow" hidden><button class="btn ghost lg" id="cam" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z M12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/></svg><span>Take photo</span></button></div>
 <input type="file" id="camin" accept="image/*" capture="environment" hidden>
@@ -60,7 +60,7 @@
 </div>
 </section>
 <section class="sec"><h2>How to use Repair PDF</h2><ol class="steps"><li>Choose the damaged PDF.</li><li>Click Repair PDF.</li><li>Download the repaired copy and check that it opens.</li></ol></section>
-<section class="sec"><h2>Why use EasyPDF</h2><div class="cards3" style="margin-top:12px"><div class="card3"><h3>Two repair methods</h3><p>The file is rebuilt first, and if that fails, it is re-printed into a fresh PDF.</p></div><div class="card3"><h3>Fixes common damage</h3><p>Cut-off downloads, broken page tables and damaged headers are often fixable.</p></div><div class="card3"><h3>Deleted after repair</h3><p>Your file is removed from our server as soon as the repaired copy is sent.</p></div></div></section>
+<section class="sec"><h2>Why use EasyPDF</h2><div class="cards3" style="margin-top:12px"><div class="card3"><h3>Two repair methods</h3><p>The file is rebuilt first, and if that fails, it is re-printed into a fresh PDF.</p></div><div class="card3"><h3>Fixes common damage</h3><p>Cut-off downloads, broken page tables and damaged headers are often fixable.</p></div><div class="card3"><h3>Temporary file cleanup</h3><p>The temporary working directory is scheduled for deletion after a successful response. If processing fails, cleanup is attempted, and automated housekeeping removes abandoned directories. Exact deletion timing is not guaranteed.</p></div></div></section>
 <section class="sec"><h2>Good to know</h2><ul class="notes"><li>Repair can only recover what is still in the file. Badly damaged files may lose pages or images.</li><li>Password-protected files must be unlocked first with Unlock PDF.</li><li>Keep the original file, and check the repaired copy before you rely on it.</li><li>Files up to 25 MB are accepted.</li></ul></section>
 
 <section class="sec"><h2>Questions about Repair PDF</h2><div style="margin-top:12px"><details><summary>Will I get everything back?</summary><p>Not always. If part of the file is missing, that part can’t be recovered. Often the pages that are still there are saved.</p></details><details><summary>What if the repair fails?</summary><p>Try downloading or exporting the file again from its source, or ask the sender for another copy.</p></details><details><summary>Does repair remove a password?</summary><p>No. Use Unlock PDF for that.</p></details></div></section>

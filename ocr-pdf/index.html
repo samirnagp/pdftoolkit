@@ -36,7 +36,7 @@
 <div class="dz" id="drop" tabindex="0" role="button" aria-label="Drop files here, or press Enter to choose files">
 <span class="up"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4 M7 9l5-5 5 5 M4 20h16"/></svg></span><p class="t" id="dzt">Drop your file here</p><p class="or" aria-hidden="true">or</p><button class="btn lg" id="pick" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4 M7 9l5-5 5 5 M4 20h16"/></svg><span>Choose file</span></button><p class="s" id="dzh"></p>
 </div>
-<span class="badge">🔒 Secure server. Your file is deleted right after conversion.</span>
+<span class="badge">🔒 Secure server. Files are processed temporarily; cleanup is scheduled.</span>
 <input type="file" id="inp" hidden>
 <div class="actions" id="camrow" hidden><button class="btn ghost lg" id="cam" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z M12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/></svg><span>Take photo</span></button></div>
 <input type="file" id="camin" accept="image/*" capture="environment" hidden>
@@ -66,7 +66,7 @@
 <h2>Tips for better results</h2>
 <ul><li>Start with a straight, sharp scan. Blurry or tilted pages reduce accuracy.</li><li>Use <a href="/rotate-pdf/">Rotate PDF</a> first if pages are sideways.</li><li>After OCR, convert to Word with <a href="/pdf-to-word/">PDF to Word</a> if you want to edit.</li></ul>
 <h2>Privacy</h2>
-<p>This tool uses our server. Your file is sent over an encrypted connection and deleted right after the result is sent. See the <a href="/privacy.html">Privacy Policy</a>.</p>
+<p>This tool uploads your file to our server over an encrypted connection for processing. Files are stored temporarily in a working directory and used only to provide the requested result. After a successful response, the temporary directory is scheduled for deletion. If processing fails, cleanup is attempted. Automated housekeeping also removes abandoned temporary directories. Cleanup thresholds are not guaranteed deletion deadlines. See the <a href="/privacy.html">Privacy Policy</a> for details.</p>
 <h2>OCR PDF: frequently asked questions</h2>
 <details><summary>What does OCR do?</summary><p>It turns an image of text into searchable and copyable text.</p></details><details><summary>Why are some words wrong?</summary><p>Poor scans, small print and handwriting reduce accuracy. Rescan at higher quality if you can.</p></details><details><summary>Does it change how the pages look?</summary><p>The pages keep their appearance. Text is added behind the image.</p></details><details><summary>What is the size limit?</summary><p>Files up to 25 MB are accepted.</p></details>
 <p>Related tools: <a href="/pdf-to-word/">PDF to Word</a> · <a href="/rotate-pdf/">Rotate PDF</a> · <a href="/scan-to-pdf/">Scan to PDF</a></p>

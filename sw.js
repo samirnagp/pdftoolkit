@@ -23,7 +23,7 @@ const SHELL = [
   "./assets/site.js",
   "./assets/config.js?v=6",
   "./assets/consent.js?v=2",
-  "./assets/site-enhancements.js?v=6",
+  "./assets/site-enhancements.js?v=7",
   "./assets/logo.js?v=3",
   "./assets/logo.png",
   "./pwa.js"

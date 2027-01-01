@@ -118,6 +118,16 @@
     });
   }
 
+  function loadCuelinks() {
+    if (window.__easypdfCueLoaded) return;
+    window.__easypdfCueLoaded = true;
+    window.cId = '346963';
+    var s = document.createElement('script');
+    s.async = true;
+    s.src = 'https://cdn0.cuelinks.com/js/cuelinksv2.js';
+    document.body.appendChild(s);
+  }
+
   function applyConsent(consent) {
     consent = consent || (window.EasyPDFConsent && window.EasyPDFConsent.get()) || {};
 
@@ -128,7 +138,7 @@
 
     updateGoogleConsent(consent);
     if (consent.analytics === true) loadAnalytics();
-    if (consent.advertising === true) loadAdsense();
+    if (consent.advertising === true) { loadAdsense(); loadCuelinks(); }
   }
   document.addEventListener('easypdf:consentchange', function (event) { applyConsent(event.detail); });
 

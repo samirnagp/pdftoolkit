@@ -52,7 +52,7 @@ check('const CACHE = "easypdf-v21"' in sw, "Expected service-worker cache versio
 for asset in (
     "./", "./index.html", "./offline.html", "./manifest.webmanifest",
     "./assets/homepage.css?v=3", "./assets/site.js", "./assets/config.js?v=6",
-    "./assets/consent.js?v=2", "./assets/site-enhancements.js?v=6",
+    "./assets/consent.js?v=2", "./assets/site-enhancements.js?v=7",
     "./assets/logo.png", "./pwa.js"
 ):
     check(asset in shell, f"Core offline shell is missing {asset}.")
